@@ -1,5 +1,4 @@
-using DebrecenSpotter.Shared.Dtos
-using Microsoft.AspNetCore.Http;
+using DebrecenSpotter.Shared.Dtos;
 
 namespace DebrecenSpotter.Api.Services.Interfaces
 {

@@ -15,6 +15,18 @@ namespace DebrecenSpotter.Api.Mappings
         [MapProperty([nameof(Sight.Visits), nameof(Sight.Visits.Count)], [nameof(SightResponseDto.VisitsCount)])]
         [MapperIgnoreTarget(nameof(SightResponseDto.IsLikedByCurrentUser))]
         [MapperIgnoreTarget(nameof(SightResponseDto.IsVisitedByCurrentUser))]
-        public partial SightResponseDto ToResponseDto(Sight sight);
+        public partial SightResponseDto MapToResponseDto(Sight sight);
+        public SightResponseDto ToResponseDto(Sight sight, int? currentUserId = null)
+        {
+            var dto = MapToResponseDto(sight);
+
+            if (currentUserId.HasValue)
+            {
+                dto.IsVisitedByCurrentUser = sight.Visits.Any(v => v.UserId == currentUserId.Value);
+                dto.IsLikedByCurrentUser = sight.SightLikes.Any(l => l.UserId == currentUserId.Value);
+            }
+
+            return dto;
+        }
     }
 }

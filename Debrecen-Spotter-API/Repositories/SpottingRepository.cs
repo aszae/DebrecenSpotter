@@ -41,17 +41,30 @@ namespace DebrecenSpotter.Api.Repositories
 
         public async Task<Spotting?> GetSpottingByIdAsync(int id)
         {
-            return await _dbContext.Spottings.FindAsync(id);
+            return await _dbContext.Spottings
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(s => s.Id == id);
         }
 
         public async Task<IEnumerable<Spotting>> GetAllSpottingsAsync()
         {
-            return await _dbContext.Spottings.ToListAsync();
+            return await _dbContext.Spottings
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .ToListAsync();
         }
 
         public async Task<IEnumerable<Spotting>> GetTopSpottingsByLikesAsync(int count)
         {
             return await _dbContext.Spottings
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
                 .OrderByDescending(s => s.SpottingLikes.Count)
                 .Take(count)
                 .ToListAsync();
@@ -60,9 +73,14 @@ namespace DebrecenSpotter.Api.Repositories
         public async Task<IEnumerable<Spotting>> GetTodaysTopSpottingsByLikesAsync(int count)
         {
             var today = DateTime.UtcNow.Date;
+            var tomorrow = today.AddDays(1);
 
             return await _dbContext.Spottings
-                .Where(s => s.TimeOfCreation >= today)
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .Where(s => s.TimeOfCreation >= today && s.TimeOfCreation < tomorrow)
                 .OrderByDescending(s => s.SpottingLikes.Count)
                 .Take(count)
                 .ToListAsync();
@@ -71,6 +89,10 @@ namespace DebrecenSpotter.Api.Repositories
         public async Task<IEnumerable<Spotting>> GetRecentSpottingsAsync(int count)
         {
             return await _dbContext.Spottings
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
                 .OrderByDescending(s => s.TimeOfCreation)
                 .Take(count)
                 .ToListAsync();
@@ -79,15 +101,24 @@ namespace DebrecenSpotter.Api.Repositories
         public async Task<IEnumerable<Spotting>> GetTodaysSpottingsAsync()
         {
             var today = DateTime.UtcNow.Date;
+            var tomorrow = today.AddDays(1);
 
             return await _dbContext.Spottings
-                .Where(s => s.TimeOfCreation >= today)
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .Where(s => s.TimeOfCreation >= today && s.TimeOfCreation < tomorrow)
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<Spotting>> GetLikedSpottingsByUserIdAsync(int userId)
         {
             return await _dbContext.Spottings
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
                 .Where(s => s.SpottingLikes.Any(sl => sl.UserId == userId))
                 .ToListAsync();
         }
@@ -95,6 +126,10 @@ namespace DebrecenSpotter.Api.Repositories
         public async Task<IEnumerable<Spotting>> GetSpottingsByUserIdAsync(int userId)
         {
             return await _dbContext.Spottings
+                .AsNoTracking()
+                .Include(s => s.User)
+                .Include(s => s.SpottingLikes)
+                .AsSplitQuery()
                 .Where(s => s.UserId == userId)
                 .ToListAsync();
         }

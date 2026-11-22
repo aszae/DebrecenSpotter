@@ -2,6 +2,7 @@ namespace DebrecenSpotter.Api.Data.Models{
     public class Sight
     {
         public int Id {get; set;}
+        public string CoverImagePath {get; set;} = string.Empty;
         public string Description {get; set;} = string.Empty;
         public double Longitude {get; set;}
         public double Latitude {get; set;}
@@ -9,6 +10,6 @@ namespace DebrecenSpotter.Api.Data.Models{
         public ICollection<User> Visitors {get; set;} = new List<User>();
         public ICollection<SightLike> SightLikes {get; set;} = new List<SightLike>();
         public ICollection<User> LikedBy {get; set;} = new List<User>();
-        public ICollection<SightGallery> SightGalleries {get; set;} = new List<SightGallery>();
+        public ICollection<SightImage> SightImages {get; set;} = new List<SightImage>();
     }
 }

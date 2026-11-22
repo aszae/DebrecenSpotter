@@ -4,8 +4,8 @@ namespace DebrecenSpotter.Api.Services.Interfaces
 {
     public interface ISightService
     {
-        Task<SightResponseDto> CreateSightAsync(CreateSightDto dto, IFormFile? coverImage = null);
-        Task UpdateSightAsync(int id, UpdateSightDto dto, IFormFile? coverImage = null);
+        Task<SightResponseDto> CreateSightAsync(CreateSightDto createSightDto, IFormFile coverImage);
+        Task UpdateSightAsync(int id, UpdateSightDto updateSightDto, IFormFile? coverImage = null);
         Task DeleteSightAsync(int id);
         Task<SightResponseDto?> GetSightByIdAsync(int id, int? currentUserId = null);
         Task<IEnumerable<SightResponseDto>> GetAllSightsAsync(int? currentUserId = null);

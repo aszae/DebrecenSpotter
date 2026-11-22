@@ -36,8 +36,11 @@ namespace DebrecenSpotter.Api.Repositories
 
         public async Task<User?> FindUserByIdAsync(int id)
         {
-            var user = await _dbContext.Users.FindAsync(id);
-            return user;
+            return await _dbContext.Users
+                .Include(u => u.Spottings)
+                .ThenInclude(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(u => u.Id == id);
         }
 
         public async Task<User?> FindUserByNameAsync(string name)
@@ -48,14 +51,22 @@ namespace DebrecenSpotter.Api.Repositories
 
         public async Task<IEnumerable<User>> GetAllUsersAsync()
         {
-            return await _dbContext.Users.ToListAsync();
-                
+            return await _dbContext.Users
+                .AsNoTracking()
+                .Include(u => u.Spottings)
+                .ThenInclude(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .ToListAsync();
         }
 
         public async Task<IEnumerable<User>> GetTopUsersByReceivedLikesAsync(int count)
         {
             return await _dbContext.Users
-                .OrderByDescending(u => u.Spottings.Sum(s => s.SpottingLikes.Count()))
+                .AsNoTracking()
+                .Include(u => u.Spottings)
+                .ThenInclude(s => s.SpottingLikes)
+                .AsSplitQuery()
+                .OrderByDescending(u => u.Spottings.Sum(s => s.SpottingLikes.Count))
                 .Take(count)
                 .ToListAsync();
         }

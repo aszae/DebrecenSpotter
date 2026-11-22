@@ -1,8 +1,9 @@
+using DebrecenSpotter.Api.Services.Enums;
 namespace DebrecenSpotter.Api.Services.Interfaces
 {
     public interface IFileService
     {
-        Task<string> SaveImageAsync(IFormFile file, string subFolder);
+        Task<string> SaveImageAsync(IFormFile file, ImageType folder);
         void DeleteImage(string imagePath);
     }
 }

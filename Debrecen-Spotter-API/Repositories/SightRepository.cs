@@ -79,12 +79,20 @@ namespace DebrecenSpotter.Api.Repositories
 
         public async Task<Sight?> GetSightByIdAsync(int id)
         {
-            return await _dbContext.Sights.FindAsync(id);
+            return await _dbContext.Sights
+                .Include(s => s.Visits)
+                .Include(s => s.SightLikes)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(s => s.Id == id);
         }
 
         public async Task<IEnumerable<Sight>> GetTopSightsByLikesAsync(int count)
         {
             return await _dbContext.Sights
+                .AsNoTracking()
+                .Include(s => s.Visits)
+                .Include(s => s.SightLikes)
+                .AsSplitQuery()
                 .OrderByDescending(s => s.SightLikes.Count)
                 .Take(count)
                 .ToListAsync();
@@ -93,18 +101,31 @@ namespace DebrecenSpotter.Api.Repositories
         public async Task<IEnumerable<Sight>> GetLikedSightsByUserIdAsync(int userId)
         {
             return await _dbContext.Sights
+                .AsNoTracking()
+                .Include(s => s.Visits)
+                .Include(s => s.SightLikes)
+                .AsSplitQuery()
                 .Where(s => s.SightLikes.Any(sl => sl.UserId == userId))
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<Sight>> GetAllSightsAsync()
         {
-            return await _dbContext.Sights.ToListAsync();
+            return await _dbContext.Sights
+                .AsNoTracking()
+                .Include(s => s.Visits)
+                .Include(s => s.SightLikes)
+                .AsSplitQuery()
+                .ToListAsync();
         }
 
         public async Task<IEnumerable<Sight>> GetVisitedSightsByUserIdAsync(int userId)
         {
             return await _dbContext.Sights
+                .AsNoTracking()
+                .Include(s => s.Visits)
+                .Include(s => s.SightLikes)
+                .AsSplitQuery()
                 .Where(s => s.Visits.Any(v => v.UserId == userId))
                 .ToListAsync();
         }

@@ -12,7 +12,7 @@ namespace DebrecenSpotter.Api.Data
         public DbSet<User> Users {get; set;}
         public DbSet<Sight> Sights {get; set;}
         public DbSet<Spotting> Spottings {get; set;}
-        public DbSet<SightGallery> SightGalleries {get; set;}
+        public DbSet<SightImage> SightImages {get; set;}
         public DbSet<SightLike> SightLikes {get; set;}
         public DbSet<SpottingLike> SpottingLikes {get; set;}
         public DbSet<Visit> Visits {get; set;}
@@ -27,15 +27,15 @@ namespace DebrecenSpotter.Api.Data
                         .HasForeignKey(s => s.UserId)
                         .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<SightGallery>()
+            modelBuilder.Entity<SightImage>()
                         .HasOne(sg => sg.User)
-                        .WithMany(u => u.SightPictures)
+                        .WithMany(u => u.SightImages)
                         .HasForeignKey(sg => sg.UserId)
                         .OnDelete(DeleteBehavior.Restrict);
             
-            modelBuilder.Entity<SightGallery>()
+            modelBuilder.Entity<SightImage>()
                 .HasOne(sg => sg.Sight)
-                .WithMany(s => s.SightGalleries)
+                .WithMany(s => s.SightImages)
                 .HasForeignKey(sg => sg.SightId)
                 .OnDelete(DeleteBehavior.Cascade);
 
