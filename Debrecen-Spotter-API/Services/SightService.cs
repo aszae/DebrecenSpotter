@@ -13,6 +13,7 @@ namespace DebrecenSpotter.Api.Services
         private readonly IFileService _fileService;
         private readonly SightMapper _sightMapper;
 
+        private const int MaxQueryNumber = 100;
         public SightService(
             ISightRepository sightRepo,
             IFileService fileService,
@@ -76,7 +77,7 @@ namespace DebrecenSpotter.Api.Services
             }
         }
 
-        public async Task DeleteSightAsync(int id)
+        public async Task DeleteSightByIdAsync(int id)
         {
             var sight = await _sightRepo.GetSightByIdAsync(id);
             if (sight is null)
@@ -106,6 +107,7 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<SightResponseDto>> GetTopSightsByLikesAsync(int count, int? currentUserId = null)
         {
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
             if (count <= 0) return [];
             var sights = await _sightRepo.GetTopSightsByLikesAsync(count);
             return sights.Select(s => _sightMapper.ToResponseDto(s, currentUserId));

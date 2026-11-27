@@ -13,6 +13,7 @@ namespace DebrecenSpotter.Api.Services
         private readonly IUserRepository _userRepository;
         private readonly IFileService _fileService;
         private readonly SpottingMapper _spottingMapper;
+        private const int MaxQueryNumber = 100;
 
         public SpottingService(
             ISpottingRepository spottingRepository,
@@ -85,6 +86,7 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<SpottingResponseDto>> GetTopSpottingsByLikesAsync(int count, int? currentUserId = null)
         {
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
             if (count <= 0) return [];
             var spottings = await _spottingRepository.GetTopSpottingsByLikesAsync(count);
             return spottings.Select(s => ToResponseDto(s, currentUserId));
@@ -92,6 +94,7 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<SpottingResponseDto>> GetTodaysTopSpottingsByLikesAsync(int count, int? currentUserId = null)
         {
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
             if (count <= 0) return [];
             var spottings = await _spottingRepository.GetTodaysTopSpottingsByLikesAsync(count);
             return spottings.Select(s => ToResponseDto(s, currentUserId));
@@ -99,6 +102,7 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<SpottingResponseDto>> GetRecentSpottingsAsync(int count, int? currentUserId = null)
         {
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
             if (count <= 0) return [];
             var spottings = await _spottingRepository.GetRecentSpottingsAsync(count);
             return spottings.Select(s => ToResponseDto(s, currentUserId));

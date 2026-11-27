@@ -9,6 +9,7 @@ namespace DebrecenSpotter.Api.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly UserMapper _userMapper;
+        private const int MaxQueryNumber = 100;
 
         public UserService(IUserRepository userRepository, UserMapper userMapper)
         {
@@ -30,6 +31,7 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<UserResponseDto>> GetTopUsersByReceivedLikesAsync(int count)
         {
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
             if (count <= 0) return [];
             var users = await _userRepository.GetTopUsersByReceivedLikesAsync(count);
             return users.Select(_userMapper.ToResponseDto);

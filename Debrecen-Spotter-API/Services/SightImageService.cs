@@ -14,6 +14,7 @@ namespace DebrecenSpotter.Api.Services
         private readonly IFileService _fileService;
         private readonly SightImageMapper _sightImageMapper;
         private readonly ISightRepository _sightRepo;
+        private const int MaxQueryNumber = 100;
         public SightImageService
         (
             ISightImageRepository sightImageRepo,
@@ -78,22 +79,16 @@ namespace DebrecenSpotter.Api.Services
 
         public async Task<IEnumerable<SightImageResponseDto>> GetLatestPicturesAsync(int count)
         {
-            if (count <= 0)
-            {
-                return [];
-            }
-
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
+            if (count <= 0) return [];
             var sightImages = await _sightImageRepo.GetLatestPicturesAsync(count);
             return sightImages.Select(_sightImageMapper.ToResponseDto);
         }
 
         public async Task<IEnumerable<SightImageResponseDto>> GetLatestPicturesBySightIdAsync(int sightId, int count)
         {
-            if (count <= 0)
-            {
-                return [];
-            }
-
+            if (count > MaxQueryNumber) count = MaxQueryNumber;
+            if (count <= 0)return [];
             var sightImages = await _sightImageRepo.GetLatestPicturesBySightIdAsync(sightId, count);
             return sightImages.Select(_sightImageMapper.ToResponseDto);
         }

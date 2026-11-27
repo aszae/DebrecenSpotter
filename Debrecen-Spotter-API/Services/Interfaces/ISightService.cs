@@ -6,7 +6,7 @@ namespace DebrecenSpotter.Api.Services.Interfaces
     {
         Task<SightResponseDto> CreateSightAsync(CreateSightDto createSightDto, IFormFile coverImage);
         Task UpdateSightAsync(int id, UpdateSightDto updateSightDto, IFormFile? coverImage = null);
-        Task DeleteSightAsync(int id);
+        Task DeleteSightByIdAsync(int id);
         Task<SightResponseDto?> GetSightByIdAsync(int id, int? currentUserId = null);
         Task<IEnumerable<SightResponseDto>> GetAllSightsAsync(int? currentUserId = null);
         Task<IEnumerable<SightResponseDto>> GetTopSightsByLikesAsync(int count, int? currentUserId = null);
