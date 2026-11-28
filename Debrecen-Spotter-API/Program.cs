@@ -1,12 +1,18 @@
 using DebrecenSpotter.Api.Data;
+using DebrecenSpotter.Api.Data.Models;
 using DebrecenSpotter.Api.Repositories;
 using DebrecenSpotter.Api.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using DebrecenSpotter.Api.Services;
 using DebrecenSpotter.Api.Services.Interfaces;
 using DebrecenSpotter.Api.Mappings;
-using DebrecenSpotter.Api.Controllers;
-
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using DebrecenSpotter.Api.Middleware;
+using Microsoft.OpenApi;
 namespace DebrecenSpotter.Api
 {
     public class Program
@@ -18,8 +24,27 @@ namespace DebrecenSpotter.Api
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
             builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
+
+            builder.Services.AddSwaggerGen(options =>
+            {
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "Bearer",
+                    BearerFormat = "JWT",
+                    In = ParameterLocation.Header,
+                    Description = "Illeszd be a JWT tokent (a 'Bearer' szó nélkül)."
+                });
+
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+            });
+
             builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
             builder.Services.AddScoped<ISightImageRepository, SightImageRepository>();
             builder.Services.AddScoped<ISightImageService, SightImageService>();
             builder.Services.AddScoped<ISightRepository, SightRepository>();
@@ -33,20 +58,55 @@ namespace DebrecenSpotter.Api
             builder.Services.AddScoped<SightMapper>();
             builder.Services.AddScoped<UserMapper>();
             builder.Services.AddScoped<SpottingMapper>();
+            builder.Services.AddScoped<AuthenticationMapper>();
+            builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+            builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+            builder.Services.AddProblemDetails();
+
             builder.Services.AddControllers();
+
+            builder.Services.AddAuthorization();
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(
+                    options =>
+                    {
+                        var jwtSettings = builder.Configuration.GetSection("Jwt");
+                        options.TokenValidationParameters = new TokenValidationParameters
+                        {
+                            ValidateIssuer = true,
+                            ValidateAudience = true,
+                            ValidateLifetime = true,
+                            ValidateIssuerSigningKey = true,
+                            ValidIssuer = jwtSettings["Issuer"],
+                            ValidAudience = jwtSettings["Audience"],
+                            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]!))
+                        };
+                    }
+            );
+            var requireAuthPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+            
+            builder.Services.AddAuthorizationBuilder()
+                .SetFallbackPolicy(requireAuthPolicy);
+
             var app = builder.Build();
 
+            app.UseExceptionHandler();
             app.UseHttpsRedirection();
-            //app.UseHsts();
             app.UseStaticFiles();
-
-            app.MapControllers();
 
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
+
+            app.UseAuthentication();
+            app.UseAuthorization();
+
+            app.MapControllers();
 
             using (var scope = app.Services.CreateScope())
             {
