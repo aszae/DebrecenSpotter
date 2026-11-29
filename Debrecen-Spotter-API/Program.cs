@@ -34,7 +34,7 @@ namespace DebrecenSpotter.Api
                     Scheme = "Bearer",
                     BearerFormat = "JWT",
                     In = ParameterLocation.Header,
-                    Description = "Illeszd be a JWT tokent (a 'Bearer' szó nélkül)."
+                    Description = "JWT token without the 'Bearer ' prefix."
                 });
 
                 options.AddSecurityRequirement(document => new OpenApiSecurityRequirement

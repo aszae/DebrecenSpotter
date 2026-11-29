@@ -1,4 +1,5 @@
 using DebrecenSpotter.Api.Data.Models;
+using DebrecenSpotter.Api.Exceptions;
 using DebrecenSpotter.Api.Mappings;
 using DebrecenSpotter.Api.Repositories.Interfaces;
 using DebrecenSpotter.Api.Services.Enums;
@@ -65,7 +66,7 @@ namespace DebrecenSpotter.Api.Services
 
             if (!isAdmin && spotting.UserId != currentUserId)
             {
-                throw new UnauthorizedAccessException("You are not allowed to delete this spotting.");
+                throw new ForbiddenException("You are not allowed to delete this spotting.");
             }
 
             await _spottingRepository.DeleteSpottingAsync(spotting);

@@ -25,13 +25,13 @@ namespace DebrecenSpotter.Api.Data
                         .HasOne(s => s.User)
                         .WithMany(u => u.Spottings)
                         .HasForeignKey(s => s.UserId)
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<SightImage>()
                         .HasOne(sg => sg.User)
                         .WithMany(u => u.SightImages)
                         .HasForeignKey(sg => sg.UserId)
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Cascade);
             
             modelBuilder.Entity<SightImage>()
                 .HasOne(sg => sg.Sight)
@@ -56,6 +56,7 @@ namespace DebrecenSpotter.Api.Data
                     j => j.HasOne(v => v.User).WithMany().HasForeignKey(v => v.UserId),
                     j => j.HasKey(v => new { v.UserId, v.SightId }) 
                 );
+
             modelBuilder.Entity<User>()
                 .HasMany(u => u.LikedSpottings)
                 .WithMany(s => s.LikedByUsers)
@@ -64,6 +65,10 @@ namespace DebrecenSpotter.Api.Data
                     j => j.HasOne(sl => sl.User).WithMany().HasForeignKey(sl => sl.UserId),
                     j => j.HasKey(sl => new { sl.UserId, sl.SpottingId })
                 );
+
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.UserName)
+                .IsUnique();
         }
     }
 }

@@ -2,6 +2,9 @@ using DebrecenSpotter.Api.Mappings;
 using DebrecenSpotter.Api.Repositories.Interfaces;
 using DebrecenSpotter.Api.Services.Interfaces;
 using DebrecenSpotter.Shared.Dtos;
+using Microsoft.AspNetCore.Identity;
+using DebrecenSpotter.Api.Data.Models;
+using DebrecenSpotter.Api.Exceptions;
 
 namespace DebrecenSpotter.Api.Services
 {
@@ -9,12 +12,16 @@ namespace DebrecenSpotter.Api.Services
     {
         private readonly IUserRepository _userRepository;
         private readonly UserMapper _userMapper;
+        private readonly IPasswordHasher<User> _passwordHasher;
+        private readonly IFileService _fileService;
         private const int MaxQueryNumber = 100;
 
-        public UserService(IUserRepository userRepository, UserMapper userMapper)
+        public UserService(IUserRepository userRepository, UserMapper userMapper, IPasswordHasher<User> passwordHasher, IFileService fileService)
         {
             _userRepository = userRepository;
             _userMapper = userMapper;
+            _passwordHasher = passwordHasher;
+            _fileService = fileService;
         }
 
         public async Task<UserResponseDto?> GetUserByIdAsync(int id)
@@ -37,50 +44,77 @@ namespace DebrecenSpotter.Api.Services
             return users.Select(_userMapper.ToResponseDto);
         }
 
-        public async Task UpdateUserNameAsync(int id, UpdateUserNameDto dto)
+        public async Task UpdateUserNameAsync(int id, int currentUserId, UpdateUserNameDto updateUserNameDto, bool isAdmin = false)
         {
+            if (id != currentUserId && !isAdmin)
+            {
+                throw new ForbiddenException("You are not allowed to update this user's username.");
+            }
+
             var user = await _userRepository.FindUserByIdAsync(id);
             if (user is null)
             {
                 throw new KeyNotFoundException($"User with ID {id} not found.");
             }
 
-            var existingUser = await _userRepository.FindUserByNameAsync(dto.UserName);
-            if (existingUser is not null && existingUser.Id != id)
+            var userWithSameUsername = await _userRepository.FindUserByNameAsync(updateUserNameDto.UserName);
+            if (userWithSameUsername is not null && userWithSameUsername.Id != id)
             {
-                throw new InvalidOperationException($"Username '{dto.UserName}' is already in use.");
+                throw new ConflictException($"Username '{updateUserNameDto.UserName}' is already in use.");
             }
 
-            _userMapper.UpdateEntity(dto, user);
+            _userMapper.UpdateEntity(updateUserNameDto, user);
             await _userRepository.UpdateUserAsync(user);
         }
 
-        public async Task UpdateUserPasswordAsync(int id, ChangePasswordDto dto)
+        public async Task UpdateUserPasswordAsync(int id, int currentUserId, ChangePasswordDto changePasswordDto)
         {
+            if(id != currentUserId)
+            {
+                throw new ForbiddenException("You are not allowed to update this user's password.");
+            }
+
             var user = await _userRepository.FindUserByIdAsync(id);
             if (user is null)
             {
                 throw new KeyNotFoundException($"User with ID {id} not found.");
             }
 
-            if (!string.Equals(user.Password, dto.CurrentPassword, StringComparison.Ordinal))
+            var passwordVerificationResult = _passwordHasher.VerifyHashedPassword(user, user.Password, changePasswordDto.CurrentPassword);
+            if (passwordVerificationResult== PasswordVerificationResult.Failed)
             {
-                throw new UnauthorizedAccessException("The current password is incorrect.");
+                throw new UnauthorizedAccessException("Incorrect credentials.");
             }
 
-            user.Password = dto.NewPassword;
+            user.Password = _passwordHasher.HashPassword(user, changePasswordDto.NewPassword);
             await _userRepository.UpdateUserAsync(user);
         }
 
-        public async Task DeleteUserAsync(int id)
+        public async Task DeleteUserAsync(int id, int currentUserId, bool isAdmin = false)
         {
+            if (id != currentUserId && !isAdmin)
+            {
+                throw new ForbiddenException("You are not allowed to delete this user.");
+            }
             var user = await _userRepository.FindUserByIdAsync(id);
             if (user is null)
             {
                 throw new KeyNotFoundException($"User with ID {id} not found.");
             }
+
+            var imagePaths = user.Spottings
+                .Select(spotting => spotting.ImagePath)
+                .Concat(user.SightImages.Select(image => image.ImagePath))
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct()
+                .ToList();
 
             await _userRepository.DeleteUserAsync(user);
+
+            foreach (var imagePath in imagePaths)
+            {
+                _fileService.DeleteImage(imagePath);
+            }
         }
     }
 }

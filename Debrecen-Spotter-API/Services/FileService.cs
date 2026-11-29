@@ -1,5 +1,7 @@
 using DebrecenSpotter.Api.Services.Enums;
 using DebrecenSpotter.Api.Services.Interfaces;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 
 namespace DebrecenSpotter.Api.Services
 {
@@ -8,6 +10,7 @@ namespace DebrecenSpotter.Api.Services
         private readonly IWebHostEnvironment _env;
         private readonly string[] _allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
         private const long MaxFileSizeInBytes = 10 * 1024 * 1024;
+        private const int MaxImageWidth = 1920;
 
         public FileService(IWebHostEnvironment env)
         {
@@ -37,11 +40,27 @@ namespace DebrecenSpotter.Api.Services
             var uploadsFolder = Path.Combine(webRoot, "images", folderName);
             Directory.CreateDirectory(uploadsFolder);
 
-            var uniqueFileName = $"{Guid.NewGuid()}{extension}";
+            var uniqueFileName = $"{Guid.NewGuid()}.webp";
             var absolutePath = Path.Combine(uploadsFolder, uniqueFileName);
+            try
+            {
+                await using var inputStream = file.OpenReadStream();
+                using var image = await Image.LoadAsync(inputStream);
 
-            await using var stream = new FileStream(absolutePath, FileMode.Create);
-            await file.CopyToAsync(stream);
+                image.Mutate(x => x.AutoOrient());
+                image.Metadata.ExifProfile = null;
+
+                if (image.Width > MaxImageWidth)
+                {
+                    image.Mutate(x => x.Resize(MaxImageWidth, 0));
+                }
+
+                await image.SaveAsWebpAsync(absolutePath);
+            }
+            catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException)
+            {
+                throw new ArgumentException("The uploaded file is not a valid or supported image!");
+            }
 
             return $"/images/{folderName}/{uniqueFileName}";
         }

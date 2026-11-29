@@ -82,6 +82,7 @@ namespace DebrecenSpotter.Api.Repositories
             return await _dbContext.Sights
                 .Include(s => s.Visits)
                 .Include(s => s.SightLikes)
+                .Include(s => s.SightImages)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(s => s.Id == id);
         }

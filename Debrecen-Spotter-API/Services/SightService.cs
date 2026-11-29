@@ -84,12 +84,18 @@ namespace DebrecenSpotter.Api.Services
             {
                 throw new KeyNotFoundException($"Sight with ID {id} not found.");
             }
+            var imagePaths = sight.SightImages
+                .Select(image => image.ImagePath)
+                .Append(sight.CoverImagePath)
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct()
+                .ToList();
 
             await _sightRepo.DeleteSightAsync(sight);
 
-            if (!string.IsNullOrWhiteSpace(sight.CoverImagePath))
+            foreach (var imagePath in imagePaths)
             {
-                _fileService.DeleteImage(sight.CoverImagePath);
+                _fileService.DeleteImage(imagePath);
             }
         }
 

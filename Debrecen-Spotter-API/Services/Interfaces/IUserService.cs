@@ -7,8 +7,8 @@ namespace DebrecenSpotter.Api.Services.Interfaces
         Task<UserResponseDto?> GetUserByIdAsync(int id);
         Task<IEnumerable<UserResponseDto>> GetAllUsersAsync();
         Task<IEnumerable<UserResponseDto>> GetTopUsersByReceivedLikesAsync(int count);
-        Task UpdateUserNameAsync(int id, UpdateUserNameDto dto);
-        Task UpdateUserPasswordAsync(int id, ChangePasswordDto dto);
-        Task DeleteUserAsync(int id);
+        Task UpdateUserNameAsync(int id, int currentUserId, UpdateUserNameDto updateUserNameDto, bool isAdmin);
+        Task UpdateUserPasswordAsync(int id, int currentUserId, ChangePasswordDto updateUserPasswordDto);
+        Task DeleteUserAsync(int id, int currentUserId, bool isAdmin);
     }
 }

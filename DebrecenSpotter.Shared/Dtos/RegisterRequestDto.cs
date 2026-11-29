@@ -13,7 +13,7 @@ namespace DebrecenSpotter.Shared.Dtos
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password is required!")]
-        [Length(6, 30, ErrorMessage = "New password must be between 6 and 30 characters long!")]
+        [Length(6, 30, ErrorMessage = "The password must be between 6 and 30 characters long!")]
         public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password confirmation is required!")]

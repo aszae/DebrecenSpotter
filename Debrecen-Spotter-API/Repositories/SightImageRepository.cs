@@ -58,7 +58,7 @@ namespace DebrecenSpotter.Api.Repositories
                 .Take(count)
                 .ToListAsync();
         }
-        public async Task<IEnumerable<SightImage>> GetLatestPicturesBySightIdAsync(int count, int sightId)
+        public async Task<IEnumerable<SightImage>> GetLatestPicturesBySightIdAsync(int sightId, int count)
         {
             return await _dbContext.SightImages
                 .Where(sg => sg.SightId == sightId)

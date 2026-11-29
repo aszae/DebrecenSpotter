@@ -3,11 +3,12 @@ using DebrecenSpotter.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
-namespace DebrecenSpotter.Api.Controllers{
+namespace DebrecenSpotter.Api.Controllers
+{
     [ApiController]
     [Route("api/auth")]
     [AllowAnonymous]
-    public class AuthenticationController : ControllerBase
+    public class AuthenticationController : BaseApiController
     {
         private readonly IAuthenticationService _authenticationService;
 

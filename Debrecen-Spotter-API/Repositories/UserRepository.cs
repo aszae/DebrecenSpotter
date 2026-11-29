@@ -39,6 +39,7 @@ namespace DebrecenSpotter.Api.Repositories
             return await _dbContext.Users
                 .Include(u => u.Spottings)
                 .ThenInclude(s => s.SpottingLikes)
+                .Include(u => u.SightImages)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(u => u.Id == id);
         }

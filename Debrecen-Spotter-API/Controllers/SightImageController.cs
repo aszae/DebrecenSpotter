@@ -6,7 +6,7 @@ namespace DebrecenSpotter.Api.Controllers
 {
     [ApiController]
     [Route("api")]
-    public class SightImageController : ControllerBase
+    public class SightImageController : BaseApiController
     {
         private readonly ISightImageService _sightImageService;
 
@@ -21,7 +21,7 @@ namespace DebrecenSpotter.Api.Controllers
             [FromForm] CreateSightImageDto createSightImageDto,
             IFormFile image)
         {
-            var createdImage = await _sightImageService.UploadPictureAsync(sightId, createSightImageDto, image);
+            var createdImage = await _sightImageService.UploadPictureAsync(sightId, createSightImageDto, image, CurrentUserId);
             return StatusCode(StatusCodes.Status201Created, createdImage);
         }
 
@@ -51,7 +51,7 @@ namespace DebrecenSpotter.Api.Controllers
         [HttpDelete("sight-images/{sightImageId}")]
         public async Task<IActionResult> DeletePicture([FromRoute] int sightImageId)
         {
-            await _sightImageService.DeletePictureAsync(sightImageId);
+            await _sightImageService.DeletePictureAsync(sightImageId, CurrentUserId, IsAdmin);
             return NoContent();
         }
     }

@@ -7,6 +7,7 @@ using DebrecenSpotter.Api.Data.Models;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using DebrecenSpotter.Api.Exceptions;
 
 namespace DebrecenSpotter.Api.Services
 {
@@ -33,7 +34,7 @@ namespace DebrecenSpotter.Api.Services
             var existingUser = await _userRepository.FindUserByNameAsync(registerRequestDto.UserName);
             if (existingUser is not null)
             {
-                throw new ArgumentException($"Username {registerRequestDto.UserName} is already taken.");
+                throw new ConflictException($"Username {registerRequestDto.UserName} is already taken.");
             }
             var user = _authenticationMapper.ToUser(registerRequestDto);
             user.Password = _passwordHasher.HashPassword(user, registerRequestDto.Password);

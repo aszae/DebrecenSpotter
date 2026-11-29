@@ -6,7 +6,7 @@ namespace DebrecenSpotter.Api.Controllers
 {
     [ApiController]
     [Route("api/users")]
-    public class UserController : ControllerBase
+    public class UserController : BaseApiController
     {
         private readonly IUserService _userService;
         private readonly ISightService _sightService;
@@ -73,23 +73,23 @@ namespace DebrecenSpotter.Api.Controllers
         }
 
         [HttpPatch("{id}/username")]
-        public async Task<IActionResult> UpdateUserName([FromRoute] int id, [FromBody] UpdateUserNameDto dto)
+        public async Task<IActionResult> UpdateUserName(int id, [FromBody] UpdateUserNameDto updateUserNameDto)
         {
-            await _userService.UpdateUserNameAsync(id, dto);
+            await _userService.UpdateUserNameAsync(id, CurrentUserId, updateUserNameDto, IsAdmin);
             return NoContent();
         }
 
         [HttpPatch("{id}/password")]
-        public async Task<IActionResult> UpdateUserPassword([FromRoute] int id, [FromBody] ChangePasswordDto dto)
+        public async Task<IActionResult> UpdateUserPassword(int id, [FromBody] ChangePasswordDto changePasswordDto)
         {
-            await _userService.UpdateUserPasswordAsync(id, dto);
+            await _userService.UpdateUserPasswordAsync(id, CurrentUserId, changePasswordDto);
             return NoContent();
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser([FromRoute] int id)
         {
-            await _userService.DeleteUserAsync(id);
+            await _userService.DeleteUserAsync(id, CurrentUserId, IsAdmin);
             return NoContent();
         }
     }
