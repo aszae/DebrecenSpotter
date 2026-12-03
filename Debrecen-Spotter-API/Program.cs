@@ -19,9 +19,22 @@ namespace DebrecenSpotter.Api
     {
         public static void Main(string[] args)
         {
+            var MyCorsPolicy = "MyCorsPolicy";
             var builder = WebApplication.CreateBuilder(args);
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+            builder.Services.AddCors(
+                options => options.AddPolicy(
+                    name : MyCorsPolicy,
+                    policy =>
+                    {
+                        policy.WithOrigins("https://localhost:7145", "http://localhost:5124")
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                    }
+                )
+            );
 
             builder.Services.AddEndpointsApiExplorer();
 
