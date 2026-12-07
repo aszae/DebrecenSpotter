@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Debrecen-Spotter-API/Debrecen-Spotter-API.csproj" />
+  <Project Path="DebrecenSpotter.Client/DebrecenSpotter.Client.csproj" />
   <Project Path="DebrecenSpotter.Shared/DebrecenSpotter.Shared.csproj" />
   <Project Path="DebrecenSpotter.Tests/DebrecenSpotter.Tests.csproj" />
 </Solution>

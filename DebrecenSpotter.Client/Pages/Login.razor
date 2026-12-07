@@ -1,0 +1,83 @@
+@page "/"
+@page "/login"
+@inject NavigationManager Navigation
+@inject JwtAuthenticationStateProvider AuthStateProvider
+@inject AuthenticationApiClient AuthenticationApi
+
+<AuthPage>
+    <div class="auth-card">
+        <h2>Log In</h2>
+
+        <form @onsubmit="SubmitLoginAsync" @onsubmit:preventDefault>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" type="text" class="form-control" @bind="username" required />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" class="form-control" @bind="password" required />
+            </div>
+
+            @if (!string.IsNullOrEmpty(serverError))
+            {
+                <div class="server-error">@serverError</div>
+            }
+
+            <button type="submit" class="btn-submit" disabled="@isLoading">
+                @(isLoading ? "Signing in..." : "Sign In")
+            </button>
+        </form>
+    </div>
+
+    <div class="register-prompt">
+        Don't have an account? <a href="/register">Register</a>
+    </div>
+</AuthPage>
+
+@code {
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string? serverError;
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/map");
+        }
+    }
+
+    private async Task SubmitLoginAsync()
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            serverError = "Username and password are required.";
+            return;
+        }
+
+        isLoading = true;
+        serverError = null;
+
+        try
+        {
+            var result = await AuthenticationApi.LoginAsync(new LoginRequestDto
+            {
+                UserName = username,
+                Password = password
+            });
+            await AuthStateProvider.MarkUserAsAuthenticatedAsync(result.Token);
+            Navigation.NavigateTo("/map");
+        }
+        catch (AuthenticationApiException exception)
+        {
+            serverError = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -1,0 +1,328 @@
+@page "/map"
+@attribute [Authorize]
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject JwtAuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<div class="map-page">
+    <div id="debrecen-map" class="map-canvas"></div>
+
+    <div class="map-hud">
+        <div class="map-legend">
+            <span class="legend-item">
+                <span class="legend-dot sight-dot"></span> Sight
+            </span>
+            <span class="legend-item">
+                <span class="legend-dot spotting-dot"></span> Spotting
+            </span>
+        </div>
+
+        <AuthorizeView>
+            <Authorized Context="authContext">
+                <div class="map-user-controls">
+                    <div class="map-header-actions">
+                        <AuthorizeView Roles="Admin">
+                            <Authorized Context="adminContext">
+                                <div class="create-action-menu @(isCreateMenuOpen ? "menu-open" : "")">
+                                    <button type="button" class="map-header-button" data-tooltip="Create" aria-label="Create" aria-haspopup="menu"
+                                            aria-expanded="@isCreateMenuOpen" disabled="@isLoadingMapData" @onclick="ToggleCreateMenu">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" /></svg>
+                                    </button>
+                                    @if (isCreateMenuOpen)
+                                    {
+                                        <div class="create-action-dropdown" role="menu">
+                                            <button type="button" role="menuitem" @onclick="OpenSightForm">Create a sight</button>
+                                            <button type="button" role="menuitem" @onclick="OpenSpottingForm">Create a spotting</button>
+                                        </div>
+                                    }
+                                </div>
+                            </Authorized>
+                            <NotAuthorized Context="nonAdminContext">
+                                <button type="button" class="map-header-button" data-tooltip="Create a spotting" aria-label="Create a spotting" disabled="@isLoadingMapData" @onclick="OpenSpottingForm">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z" /></svg>
+                                </button>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                        <button type="button" class="map-header-button leaderboard-action" data-tooltip="Leaderboards" aria-label="Open leaderboards" @onclick="OpenLeaderboards">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M7 3h10v2h4v3a5 5 0 0 1-4.1 4.92A6.01 6.01 0 0 1 13 15.91V19h4v2H7v-2h4v-3.09a6.01 6.01 0 0 1-3.9-2.99A5 5 0 0 1 3 8V5h4V3zm10 3v4.82A3 3 0 0 0 19 8V6h-2zM5 6v2a3 3 0 0 0 2 2.82V6H5z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="user-pill">
+                        <span>@authContext.User.Identity?.Name</span>
+                        <button type="button" class="btn-logout" @onclick="LogoutAsync">Logout</button>
+                    </div>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(loadError))
+    {
+        <div class="map-toast-error" role="alert">
+            <span>@loadError</span>
+            <button type="button" aria-label="Dismiss error" @onclick="DismissLoadError">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        </div>
+    }
+
+    @if (isPickingLocation)
+    {
+        <div class="map-pick-prompt" role="status">
+            Click the map to choose a location.
+            <button type="button" @onclick="CancelLocationSelectionAsync">Cancel</button>
+        </div>
+    }
+
+    @if (showSpottingForm || showSightForm)
+    {
+        <div class="spot-modal-backdrop" @onclick="CloseCreateForm">
+            <section class="create-form-card" @onclick:stopPropagation="true">
+                <button type="button" class="btn-close-card" aria-label="Close" disabled="@isSubmittingCreate" @onclick="CloseCreateForm">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+                @if (showSpottingForm)
+                {
+                    <h2>Create a Spotting</h2>
+                    <form @onsubmit="SubmitSpottingAsync" @onsubmit:preventDefault>
+                        <label for="spotting-description">Description</label>
+                        <textarea id="spotting-description" class="form-control" maxlength="500" @bind="newSpottingDescription"></textarea>
+                        @if (isGettingLocation)
+                        {
+                            <p class="location-hint" role="status">
+                                Getting your device location
+                                <span class="loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+                            </p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(spottingLocationHint))
+                        {
+                            <p class="location-hint" role="status">@spottingLocationHint</p>
+                        }
+                        @if (showSpottingMapPicker)
+                        {
+                            <button type="button" class="location-pick-button" @onclick="() => PickMapLocationAsync(true)">Choose location on map</button>
+                        }
+                        <button type="button" class="manual-location-toggle" @onclick="ToggleSpottingCoordinateFields">
+                            @(showSpottingCoordinateFields ? "Hide coordinates" : "Can't find the location on the map? Enter coordinates")
+                        </button>
+                        @if (hasSpottingLocation && !showSpottingCoordinateFields)
+                        {
+                            <div class="coordinate-fields">
+                                <div>
+                                    <label for="spotting-latitude-display">Latitude</label>
+                                    <input id="spotting-latitude-display" type="text" class="form-control location-coordinate-readonly" value="@SpottingLatitudeDisplay" disabled />
+                                </div>
+                                <div>
+                                    <label for="spotting-longitude-display">Longitude</label>
+                                    <input id="spotting-longitude-display" type="text" class="form-control location-coordinate-readonly" value="@SpottingLongitudeDisplay" disabled />
+                                </div>
+                            </div>
+                        }
+                        @if (showSpottingCoordinateFields)
+                        {
+                            <div class="coordinate-fields">
+                                <div>
+                                    <label for="spotting-latitude">Latitude</label>
+                                    <input id="spotting-latitude" type="number" step="any" class="form-control" @bind="newSpottingLatitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
+                                </div>
+                                <div>
+                                    <label for="spotting-longitude">Longitude</label>
+                                    <input id="spotting-longitude" type="number" step="any" class="form-control" @bind="newSpottingLongitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
+                                </div>
+                            </div>
+                        }
+                        <label for="spotting-image">Image</label>
+                        <InputFile id="spotting-image" accept="image/*" OnChange="SelectSpottingImage" />
+                        @if (!string.IsNullOrWhiteSpace(createFormError))
+                        {
+                            <p class="create-form-error">@createFormError</p>
+                        }
+                        <button type="submit" class="btn-submit" disabled="@(isSubmittingCreate || isGettingLocation)">
+                            @(isSubmittingCreate ? "Creating..." : "Create Spotting")
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <h2>Create a Sight</h2>
+                    <form @onsubmit="SubmitSightAsync" @onsubmit:preventDefault>
+                        <label for="sight-name">Name</label>
+                        <input id="sight-name" type="text" class="form-control" maxlength="100" @bind="newSightName" required />
+                        <label for="sight-description">Description</label>
+                        <textarea id="sight-description" class="form-control" maxlength="1000" @bind="newSightDescription" required></textarea>
+                        @if (isGettingLocation)
+                        {
+                            <p class="location-hint" role="status">
+                                Getting your device location
+                                <span class="loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+                            </p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(sightLocationHint))
+                        {
+                            <p class="location-hint" role="status">@sightLocationHint</p>
+                        }
+                        <button type="button" class="location-pick-button" @onclick="() => PickMapLocationAsync(false)">Choose location on map</button>
+                        <div class="coordinate-fields">
+                            <div>
+                                <label for="sight-latitude">Latitude</label>
+                                <input id="sight-latitude" type="number" step="any" class="form-control" @bind="newSightLatitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
+                            </div>
+                            <div>
+                                <label for="sight-longitude">Longitude</label>
+                                <input id="sight-longitude" type="number" step="any" class="form-control" @bind="newSightLongitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
+                            </div>
+                        </div>
+                        <label for="sight-image">Cover image</label>
+                        <InputFile id="sight-image" accept="image/*" OnChange="SelectSightImage" />
+                        @if (!string.IsNullOrWhiteSpace(createFormError))
+                        {
+                            <p class="create-form-error">@createFormError</p>
+                        }
+                        <button type="submit" class="btn-submit" disabled="@(isSubmittingCreate || isGettingLocation)">
+                            @(isSubmittingCreate ? "Creating..." : "Create Sight")
+                        </button>
+                    </form>
+                }
+            </section>
+        </div>
+    }
+
+    @if (selectedSight is not null)
+    {
+        var coverImagePath = string.IsNullOrWhiteSpace(selectedSight.CoverImagePath)
+            ? selectedSight.ImagePath
+            : selectedSight.CoverImagePath;
+        var coverImage = ResolveImageUrl(coverImagePath);
+
+        <div class="spot-modal-backdrop" @onclick="CloseDetails">
+            <div class="spot-detail-card" @onclick:stopPropagation="true">
+                <button type="button" class="btn-close-card" aria-label="Close" @onclick="CloseDetails">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+
+                @if (!string.IsNullOrWhiteSpace(coverImage))
+                {
+                    <img src="@coverImage" alt="@selectedSight.Name" class="spot-detail-image" />
+                }
+
+                <div class="spot-detail-body">
+                    <span class="spot-badge badge-sight">Sight</span>
+                    <h3>@selectedSight.Name</h3>
+                    <p>@selectedSight.Description</p>
+
+                    <div class="sight-stats">
+                        <button type="button"
+                                class="stat-btn @(selectedSight.IsLikedByCurrentUser ? "liked" : "")"
+                                disabled="@isTogglingLike"
+                                @onclick="ToggleLikeAsync"
+                                title="Like">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            </svg>
+                            <span class="stat-count">@selectedSight.LikesCount</span>
+                        </button>
+
+                        <button type="button"
+                                class="stat-btn @(selectedSight.IsVisitedByCurrentUser ? "visited" : "")"
+                                disabled="@isTogglingVisit"
+                                @onclick="ToggleVisitAsync"
+                                title="Visited">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+                            </svg>
+                            <span class="stat-count">@selectedSight.VisitsCount</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sight-gallery-drawer">
+                    <button type="button"
+                            class="sight-gallery-toggle @(isSightGalleryOpen ? "open" : "")"
+                            @onclick="ToggleSightGalleryAsync">
+                        <span class="gallery-toggle-title">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z" />
+                            </svg>
+                            <span>Sight Images (@sightGalleryUrls.Count)</span>
+                        </span>
+                        <svg class="gallery-chevron" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
+                        </svg>
+                    </button>
+
+                    @if (isSightGalleryOpen)
+                    {
+                        <div class="sight-gallery-panel">
+                            @if (isLoadingGallery)
+                            {
+                                <p class="gallery-empty-text">Loading images...</p>
+                            }
+                            else if (sightGalleryUrls.Count == 0)
+                            {
+                                <p class="gallery-empty-text">No gallery images have been uploaded for this sight yet.</p>
+                            }
+                            else
+                            {
+                                <div class="sight-gallery-grid">
+                                    @foreach (var imgUrl in sightGalleryUrls)
+                                    {
+                                        <button type="button"
+                                                class="gallery-thumb-btn"
+                                                @onclick="() => activeLightboxUrl = imgUrl">
+                                            <img src="@imgUrl" alt="@selectedSight.Name" loading="lazy" />
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(activeLightboxUrl))
+    {
+        <div class="gallery-lightbox" @onclick="() => activeLightboxUrl = null">
+            <img src="@activeLightboxUrl" alt="Enlarged image" @onclick:stopPropagation="true" />
+        </div>
+    }
+
+    @if (selectedSpotting is not null)
+    {
+        var spottingTitle = string.IsNullOrWhiteSpace(selectedSpotting.Description)
+            ? "Spotting"
+            : selectedSpotting.Description;
+        var spottingImage = ResolveImageUrl(selectedSpotting.ImagePath);
+
+        <div class="spot-modal-backdrop" @onclick="CloseDetails">
+            <div class="spot-detail-card" @onclick:stopPropagation="true">
+                <button type="button" class="btn-close-card" aria-label="Close" @onclick="CloseDetails">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+
+                @if (!string.IsNullOrWhiteSpace(spottingImage))
+                {
+                    <img src="@spottingImage" alt="@spottingTitle" class="spot-detail-image" />
+                }
+
+                <div class="spot-detail-body">
+                    <span class="spot-badge badge-spotting">Spotting</span>
+                    <h3>@spottingTitle</h3>
+                    @if (!string.IsNullOrWhiteSpace(selectedSpotting.Description))
+                    {
+                        <p>@selectedSpotting.Description</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(selectedSpotting.UserName))
+                    {
+                        <small>Submitted by: @selectedSpotting.UserName</small>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

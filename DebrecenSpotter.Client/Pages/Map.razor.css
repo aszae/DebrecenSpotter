@@ -1,0 +1,172 @@
+.spot-detail-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.spot-detail-image {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    display: block;
+}
+
+.spot-detail-body {
+    padding: 1.25rem 1.5rem 1rem;
+}
+
+.sight-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+}
+
+.stat-btn {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 44px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.stat-btn:hover:not(:disabled) {
+    background-color: #f1f5f9;
+}
+
+.stat-btn:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.stat-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.stat-btn svg {
+    display: block;
+    color: #64748b;
+    transition: color 0.15s ease;
+}
+
+.stat-count {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #1e293b;
+}
+
+.stat-btn.liked svg {
+    color: #ef4444;
+}
+
+.stat-btn.visited svg {
+    color: #16a34a;
+}
+
+.sight-gallery-drawer {
+    width: 100%;
+    margin-top: 0.25rem;
+    border-top: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+.sight-gallery-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 0.85rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.sight-gallery-toggle:hover {
+    background-color: #f1f5f9;
+}
+
+.gallery-toggle-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.gallery-chevron {
+    transition: transform 0.2s ease;
+}
+
+.sight-gallery-toggle.open .gallery-chevron {
+    transform: rotate(180deg);
+}
+
+.sight-gallery-panel {
+    padding: 0 1.5rem 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    background-color: #ffffff;
+}
+
+.gallery-empty-text {
+    margin: 0.9rem 0 0;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.sight-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+}
+
+.gallery-thumb-btn {
+    border: none;
+    padding: 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    cursor: pointer;
+    background-color: #e2e8f0;
+}
+
+.gallery-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s ease;
+}
+
+.gallery-thumb-btn:hover img {
+    transform: scale(1.05);
+}
+
+.gallery-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.gallery-lightbox img {
+    max-width: 90vw;
+    max-height: 85vh;
+    border-radius: 0.75rem;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}

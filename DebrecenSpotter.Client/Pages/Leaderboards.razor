@@ -1,0 +1,156 @@
+@page "/leaderboards"
+@attribute [Authorize]
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Leaderboards - DebrecenSpotter</PageTitle>
+
+<main class="leaderboard-page">
+    <header class="leaderboard-header">
+        <button type="button" class="leaderboard-back" title="Back to map" aria-label="Back to map" @onclick="GoToMap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z" />
+            </svg>
+        </button>
+        <h1>Leaderboards</h1>
+    </header>
+
+    <nav class="leaderboard-tabs" aria-label="Leaderboard categories">
+        <button type="button" class="@(activeBoard == LeaderboardTab.Sights ? "active" : "")"
+                aria-pressed="@(activeBoard == LeaderboardTab.Sights)" @onclick="() => activeBoard = LeaderboardTab.Sights">
+            Top Sights
+        </button>
+        <button type="button" class="@(activeBoard == LeaderboardTab.Spottings ? "active" : "")"
+                aria-pressed="@(activeBoard == LeaderboardTab.Spottings)" @onclick="() => activeBoard = LeaderboardTab.Spottings">
+            Top Spottings
+        </button>
+        <button type="button" class="@(activeBoard == LeaderboardTab.Users ? "active" : "")"
+                aria-pressed="@(activeBoard == LeaderboardTab.Users)" @onclick="() => activeBoard = LeaderboardTab.Users">
+            Top Users
+        </button>
+    </nav>
+
+    @if (isLoading)
+    {
+        <p class="leaderboard-status" role="status">Loading leaderboards...</p>
+    }
+    else if (loadError is not null)
+    {
+        <p class="leaderboard-status leaderboard-error" role="alert">@loadError</p>
+    }
+    else
+    {
+        var entries = GetActiveEntries();
+        if (entries.Count == 0)
+        {
+            <p class="leaderboard-status">@GetEmptyMessage()</p>
+        }
+        else
+        {
+            <ol class="leaderboard-list">
+                @for (var index = 0; index < entries.Count; index++)
+                {
+                    var entry = entries[index];
+                    <li class="leaderboard-card">
+                        <span class="leaderboard-rank">@(index + 1)</span>
+                        <div class="leaderboard-entry">
+                            <h2>@entry.Title</h2>
+                            @if (!string.IsNullOrWhiteSpace(entry.Subtitle))
+                            {
+                                <p>@entry.Subtitle</p>
+                            }
+                        </div>
+                        <span class="leaderboard-score" title="@entry.ScoreLabel">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
+                            @entry.Score
+                        </span>
+                    </li>
+                }
+            </ol>
+        }
+    }
+</main>
+
+@code {
+    private const int LeaderboardSize = 20;
+
+    private List<LeaderboardEntry> sightEntries = [];
+    private List<LeaderboardEntry> spottingEntries = [];
+    private List<LeaderboardEntry> userEntries = [];
+    private LeaderboardTab activeBoard = LeaderboardTab.Sights;
+    private bool isLoading = true;
+    private string? loadError;
+
+    private void GoToMap() => Navigation.NavigateTo("/map");
+
+    private List<LeaderboardEntry> GetActiveEntries() =>
+        activeBoard switch
+        {
+            LeaderboardTab.Sights => sightEntries,
+            LeaderboardTab.Spottings => spottingEntries,
+            LeaderboardTab.Users => userEntries,
+            _ => []
+        };
+
+    private string GetEmptyMessage() =>
+        activeBoard switch
+        {
+            LeaderboardTab.Sights => "No sights to show yet.",
+            LeaderboardTab.Spottings => "No spottings to show yet.",
+            _ => "No users to show yet."
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var sightsRequest = Http.GetFromJsonAsync<List<SightResponseDto>>($"api/sights/top?count={LeaderboardSize}");
+            var spottingsRequest = Http.GetFromJsonAsync<List<SpottingResponseDto>>($"api/spottings/top?count={LeaderboardSize}");
+            var usersRequest = Http.GetFromJsonAsync<List<UserResponseDto>>($"api/users/top?count={LeaderboardSize}");
+
+            await Task.WhenAll(sightsRequest, spottingsRequest, usersRequest);
+            var sights = await sightsRequest ?? throw new System.Text.Json.JsonException("The sights response was empty.");
+            var spottings = await spottingsRequest ?? throw new System.Text.Json.JsonException("The spottings response was empty.");
+            var users = await usersRequest ?? throw new System.Text.Json.JsonException("The users response was empty.");
+
+            sightEntries = sights
+                .Select(sight => new LeaderboardEntry(sight.Name, sight.Description, sight.LikesCount, "Likes"))
+                .ToList();
+            spottingEntries = spottings
+                .Select(spotting => new LeaderboardEntry(
+                    string.IsNullOrWhiteSpace(spotting.Description) ? "Spotting" : spotting.Description,
+                    $"By {spotting.UserName}",
+                    spotting.LikesCount,
+                    "Likes"))
+                .ToList();
+            userEntries = users
+                .Select(user => new LeaderboardEntry(user.UserName, null, user.TotalReceivedLikes, "Likes received"))
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            loadError = "Could not load the leaderboards. Please try again.";
+        }
+        catch (OperationCanceledException)
+        {
+            loadError = "Loading the leaderboards timed out. Please try again.";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            loadError = "The server returned invalid leaderboard data.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private enum LeaderboardTab
+    {
+        Sights,
+        Spottings,
+        Users
+    }
+
+    private sealed record LeaderboardEntry(string Title, string? Subtitle, int Score, string ScoreLabel);
+}

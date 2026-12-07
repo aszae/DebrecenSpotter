@@ -1,3 +1,6 @@
 {
-    "dotnet.defaultSolution": "Debrecen-Spotter-API.slnx"
+    "dotnet.defaultSolution": "Debrecen-Spotter-API.slnx",
+    "explorer.fileNesting.patterns": {
+        "*.razor": "${capture}.razor.cs, ${capture}.razor.css, ${capture}.razor.*.cs"
+    }
 }

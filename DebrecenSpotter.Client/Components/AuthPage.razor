@@ -1,0 +1,18 @@
+<div class="auth-page">
+    <iframe class="map-background"
+            title="Debrecen map background"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=21.5850%2C47.5050%2C21.6750%2C47.5550&amp;layer=mapnik">
+    </iframe>
+    <div class="background-overlay"></div>
+
+    <div class="auth-container">
+        <img src="images/logo_feher.svg" alt="DebrecenSpotter logo" class="app-logo" />
+        <h1 class="app-title">DebrecenSpotter</h1>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

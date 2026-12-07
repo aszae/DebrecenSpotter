@@ -29,7 +29,7 @@ namespace DebrecenSpotter.Api
                     name : MyCorsPolicy,
                     policy =>
                     {
-                        policy.WithOrigins("https://localhost:7145", "http://localhost:5124")
+                        policy.WithOrigins("https://localhost:5195", "http://localhost:5195")
                         .AllowAnyHeader()
                         .AllowAnyMethod();
                     }
@@ -109,6 +109,7 @@ namespace DebrecenSpotter.Api
             app.UseExceptionHandler();
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseCors(MyCorsPolicy);
 
             if (app.Environment.IsDevelopment())
             {

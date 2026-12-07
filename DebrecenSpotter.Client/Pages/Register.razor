@@ -1,0 +1,104 @@
+@page "/register"
+@inject NavigationManager Navigation
+@inject JwtAuthenticationStateProvider AuthStateProvider
+@inject AuthenticationApiClient AuthenticationApi
+
+<AuthPage>
+    <div class="auth-card">
+        <h2>Create a New Account</h2>
+
+        <form @onsubmit="SubmitRegisterAsync" @onsubmit:preventDefault>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" type="text" class="form-control" @bind="username" minlength="3" maxlength="25" required />
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input id="email" type="email" class="form-control" @bind="email" required />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" class="form-control" @bind="password" minlength="6" maxlength="30" required />
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input id="confirmPassword" type="password" class="form-control" @bind="confirmPassword" minlength="6" maxlength="30" required />
+            </div>
+
+            @if (!string.IsNullOrEmpty(serverError))
+            {
+                <div class="server-error">@serverError</div>
+            }
+
+            <button type="submit" class="btn-submit" disabled="@isLoading">
+                @(isLoading ? "Creating account..." : "Register")
+            </button>
+        </form>
+    </div>
+
+    <div class="register-prompt">
+        Already have an account? <a href="/login">Sign In</a>
+    </div>
+</AuthPage>
+
+@code {
+    private string username = string.Empty;
+    private string email = string.Empty;
+    private string password = string.Empty;
+    private string confirmPassword = string.Empty;
+    private string? serverError;
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/map");
+        }
+    }
+
+    private async Task SubmitRegisterAsync()
+    {
+        if (string.IsNullOrWhiteSpace(username) ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(password) ||
+            string.IsNullOrWhiteSpace(confirmPassword))
+        {
+            serverError = "All fields are required.";
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            serverError = "Passwords do not match.";
+            return;
+        }
+
+        isLoading = true;
+        serverError = null;
+
+        try
+        {
+            var result = await AuthenticationApi.RegisterAsync(new RegisterRequestDto
+            {
+                UserName = username,
+                Email = email,
+                Password = password,
+                ConfirmPassword = confirmPassword
+            });
+            await AuthStateProvider.MarkUserAsAuthenticatedAsync(result.Token);
+            Navigation.NavigateTo("/map");
+        }
+        catch (AuthenticationApiException exception)
+        {
+            serverError = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

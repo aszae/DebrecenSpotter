@@ -1,0 +1,62 @@
+﻿<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <Authorizing>
+                    <AuthPage>
+                        <div class="auth-card auth-card-center">
+                            <div class="auth-spinner"></div>
+                            <p class="auth-message">Checking authorization...</p>
+                        </div>
+                    </AuthPage>
+                </Authorizing>
+                <NotAuthorized>
+                    <AuthPage>
+                        @if (context.User.Identity?.IsAuthenticated != true)
+                        {
+                            <div class="auth-card auth-card-center">
+                                <h2>Authentication Required</h2>
+                                <p class="auth-message">You need to sign in to access this page.</p>
+                                <div class="auth-actions">
+                                    <a href="/login" class="btn-submit btn-link-block">Sign In</a>
+                                    <a href="/register" class="btn-secondary-outline">Create Account</a>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="auth-card auth-card-center">
+                                <h2>Access Denied</h2>
+                                <p class="auth-message">You are not authorized to view this page.</p>
+                                <div class="auth-actions">
+                                    <button type="button" class="btn-submit btn-with-icon" onclick="history.back()">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                                            <polyline points="12 19 5 12 12 5"></polyline>
+                                        </svg>
+                                        <span>Go Back</span>
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </AuthPage>
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Not found</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <AuthPage>
+                    <div class="auth-card auth-card-center">
+                        <h2>Page Not Found</h2>
+                        <p class="auth-message">Sorry, there's nothing at this address.</p>
+                        <div class="auth-actions">
+                            <a href="/map" class="btn-submit btn-link-block">Back to Map</a>
+                        </div>
+                    </div>
+                </AuthPage>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

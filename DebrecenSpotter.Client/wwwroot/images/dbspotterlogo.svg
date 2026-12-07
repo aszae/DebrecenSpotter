@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="210mm"
+   height="297mm"
+   viewBox="0 0 210 297"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   sodipodi:docname="dbspotterlogo.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="0.5"
+     inkscape:cx="-89"
+     inkscape:cy="468"
+     inkscape:window-width="1920"
+     inkscape:window-height="1008"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <path
+       id="rect6"
+       style="fill:#00601b;fill-opacity:1;stroke-width:0.405605"
+       d="m 81.200127,79.764913 a 16.908648,16.908648 0 0 0 -13.342338,8.14834 l 9.327596,5.615678 13.502535,18.174079 -10.155453,9.6945 a 36.975101,36.975101 0 0 0 -0.0031,0.003 l -0.170533,0.16278 0.0021,0.005 A 36.975101,36.975101 0 0 0 72.375374,131.7377 37.436703,37.436703 0 0 0 35.66392,121.48664 37.436703,37.436703 0 0 0 7.916777,157.64774 h 37.436474 l 26.471769,26.47177 a 37.436703,37.436703 0 0 0 0.02067,-0.0202 l 33.1742,33.1742 33.15405,-33.15456 a 37.436703,37.436703 0 0 0 5.1e-4,5.1e-4 l 26.47177,-26.47177 h 37.437 a 37.436703,37.436703 0 0 0 -27.74766,-36.1611 37.436703,37.436703 0 0 0 -36.68562,10.2247 36.975101,36.975101 0 0 0 -9.78648,-11.68352 36.975101,36.975101 0 0 0 -5.2e-4,-5.2e-4 l -6.6244,-15.798 -0.27337,-0.65216 -0.0212,-0.0109 A 30.179674,30.179674 0 0 0 109.91258,89.786523 30.179674,30.179674 0 0 0 94.216903,84.596143 16.908648,16.908648 0 0 0 85.817933,80.086857 16.908648,16.908648 0 0 0 81.200127,79.764913 Z M 105.01986,126.7176 a 22.384926,22.384926 0 0 1 22.38468,22.38468 22.384926,22.384926 0 0 1 -22.38468,22.38468 22.384926,22.384926 0 0 1 -22.385195,-22.38468 22.384926,22.384926 0 0 1 22.385195,-22.38468 z" />
+  </g>
+</svg>
