@@ -8,9 +8,7 @@
 <main class="leaderboard-page">
     <header class="leaderboard-header">
         <button type="button" class="leaderboard-back" title="Back to map" aria-label="Back to map" @onclick="GoToMap">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z" />
-            </svg>
+            <span class="ui-icon icon-arrow-left" aria-hidden="true"></span>
         </button>
         <h1>Leaderboards</h1>
     </header>
@@ -23,6 +21,10 @@
         <button type="button" class="@(activeBoard == LeaderboardTab.Spottings ? "active" : "")"
                 aria-pressed="@(activeBoard == LeaderboardTab.Spottings)" @onclick="() => activeBoard = LeaderboardTab.Spottings">
             Top Spottings
+        </button>
+        <button type="button" class="@(activeBoard == LeaderboardTab.SpottingsToday ? "active" : "")"
+                aria-pressed="@(activeBoard == LeaderboardTab.SpottingsToday)" @onclick="() => activeBoard = LeaderboardTab.SpottingsToday">
+            Top Spottings Today
         </button>
         <button type="button" class="@(activeBoard == LeaderboardTab.Users ? "active" : "")"
                 aria-pressed="@(activeBoard == LeaderboardTab.Users)" @onclick="() => activeBoard = LeaderboardTab.Users">
@@ -54,14 +56,20 @@
                     <li class="leaderboard-card">
                         <span class="leaderboard-rank">@(index + 1)</span>
                         <div class="leaderboard-entry">
-                            <h2>@entry.Title</h2>
+                            <h2>
+                                @if (index < 3)
+                                {
+                                    <span class="leaderboard-trophy ui-icon icon-trophy" aria-hidden="true"></span>
+                                }
+                                <span class="leaderboard-title">@entry.Title</span>
+                            </h2>
                             @if (!string.IsNullOrWhiteSpace(entry.Subtitle))
                             {
                                 <p>@entry.Subtitle</p>
                             }
                         </div>
                         <span class="leaderboard-score" title="@entry.ScoreLabel">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>
+                            <span class="ui-icon icon-heart" aria-hidden="true"></span>
                             @entry.Score
                         </span>
                     </li>
@@ -76,6 +84,7 @@
 
     private List<LeaderboardEntry> sightEntries = [];
     private List<LeaderboardEntry> spottingEntries = [];
+    private List<LeaderboardEntry> spottingTodayEntries = [];
     private List<LeaderboardEntry> userEntries = [];
     private LeaderboardTab activeBoard = LeaderboardTab.Sights;
     private bool isLoading = true;
@@ -88,6 +97,7 @@
         {
             LeaderboardTab.Sights => sightEntries,
             LeaderboardTab.Spottings => spottingEntries,
+            LeaderboardTab.SpottingsToday => spottingTodayEntries,
             LeaderboardTab.Users => userEntries,
             _ => []
         };
@@ -96,7 +106,8 @@
         activeBoard switch
         {
             LeaderboardTab.Sights => "No sights to show yet.",
-            LeaderboardTab.Spottings => "No spottings to show yet.",
+            LeaderboardTab.Spottings => "No recent spottings to show.",
+            LeaderboardTab.SpottingsToday => "No spottings were added today.",
             _ => "No users to show yet."
         };
 
@@ -105,18 +116,32 @@
         try
         {
             var sightsRequest = Http.GetFromJsonAsync<List<SightResponseDto>>($"api/sights/top?count={LeaderboardSize}");
-            var spottingsRequest = Http.GetFromJsonAsync<List<SpottingResponseDto>>($"api/spottings/top?count={LeaderboardSize}");
+            var spottingsRequest = Http.GetFromJsonAsync<List<SpottingResponseDto>>("api/spottings/recent?count=100");
+            var spottingsTodayRequest = Http.GetFromJsonAsync<List<SpottingResponseDto>>($"api/spottings/top/today?count={LeaderboardSize}");
             var usersRequest = Http.GetFromJsonAsync<List<UserResponseDto>>($"api/users/top?count={LeaderboardSize}");
 
-            await Task.WhenAll(sightsRequest, spottingsRequest, usersRequest);
+            await Task.WhenAll(sightsRequest, spottingsRequest, spottingsTodayRequest, usersRequest);
             var sights = await sightsRequest ?? throw new System.Text.Json.JsonException("The sights response was empty.");
             var spottings = await spottingsRequest ?? throw new System.Text.Json.JsonException("The spottings response was empty.");
+            var spottingsToday = await spottingsTodayRequest ?? throw new System.Text.Json.JsonException("The daily spottings response was empty.");
             var users = await usersRequest ?? throw new System.Text.Json.JsonException("The users response was empty.");
+            var cutoff = DateTime.UtcNow.AddHours(-24);
 
             sightEntries = sights
                 .Select(sight => new LeaderboardEntry(sight.Name, sight.Description, sight.LikesCount, "Likes"))
                 .ToList();
             spottingEntries = spottings
+                .Where(spotting => spotting.TimeOfCreation >= cutoff)
+                .OrderByDescending(spotting => spotting.LikesCount)
+                .Take(LeaderboardSize)
+                .Select(spotting => new LeaderboardEntry(
+                    string.IsNullOrWhiteSpace(spotting.Description) ? "Spotting" : spotting.Description,
+                    $"By {spotting.UserName}",
+                    spotting.LikesCount,
+                    "Likes"))
+                .ToList();
+            spottingTodayEntries = spottingsToday
+                .Where(spotting => spotting.TimeOfCreation >= cutoff)
                 .Select(spotting => new LeaderboardEntry(
                     string.IsNullOrWhiteSpace(spotting.Description) ? "Spotting" : spotting.Description,
                     $"By {spotting.UserName}",
@@ -149,6 +174,7 @@
     {
         Sights,
         Spottings,
+        SpottingsToday,
         Users
     }
 

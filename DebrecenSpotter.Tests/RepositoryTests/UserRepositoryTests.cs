@@ -117,19 +117,24 @@ namespace DebrecenSpotter.Tests.RepositoryTests
             var popular = new User { UserName = "popular", Email = "popular@example.com" };
             var lessPopular = new User { UserName = "less", Email = "less@example.com" };
             var liker = new User { UserName = "liker", Email = "liker@example.com" };
-            context.AddRange(popular, lessPopular, liker);
+            var admin = new User { UserName = "admin", Email = "admin@example.com", Role = UserRole.Admin };
+            context.AddRange(popular, lessPopular, liker, admin);
             await context.SaveChangesAsync();
 
             var popularFirst = new Spotting { UserId = popular.Id, ImagePath = "p1.webp", TimeOfCreation = DateTime.UtcNow };
             var popularSecond = new Spotting { UserId = popular.Id, ImagePath = "p2.webp", TimeOfCreation = DateTime.UtcNow };
             var lessSpotting = new Spotting { UserId = lessPopular.Id, ImagePath = "l1.webp", TimeOfCreation = DateTime.UtcNow };
-            context.Spottings.AddRange(popularFirst, popularSecond, lessSpotting);
+            var adminSpotting = new Spotting { UserId = admin.Id, ImagePath = "a1.webp", TimeOfCreation = DateTime.UtcNow };
+            context.Spottings.AddRange(popularFirst, popularSecond, lessSpotting, adminSpotting);
             await context.SaveChangesAsync();
 
             context.SpottingLikes.AddRange(
                 new SpottingLike { UserId = liker.Id, SpottingId = popularFirst.Id },
                 new SpottingLike { UserId = liker.Id, SpottingId = popularSecond.Id },
-                new SpottingLike { UserId = liker.Id, SpottingId = lessSpotting.Id });
+                new SpottingLike { UserId = liker.Id, SpottingId = lessSpotting.Id },
+                new SpottingLike { UserId = popular.Id, SpottingId = adminSpotting.Id },
+                new SpottingLike { UserId = lessPopular.Id, SpottingId = adminSpotting.Id },
+                new SpottingLike { UserId = liker.Id, SpottingId = adminSpotting.Id });
             await context.SaveChangesAsync();
 
             var topTwo = await new UserRepository(context).GetTopUsersByReceivedLikesAsync(2);

@@ -7,32 +7,29 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace DebrecenSpotter.Client.Authentication;
 
-public class JwtAuthenticationStateProvider(ILocalStorageService localStorage) : AuthenticationStateProvider
+public sealed class JwtAuthenticationStateProvider(ILocalStorageService localStorage) : AuthenticationStateProvider
 {
     private static readonly AuthenticationState Guest = new(new ClaimsPrincipal(new ClaimsIdentity()));
+    private static readonly JwtSecurityTokenHandler TokenHandler = new();
 
     public override async Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         var token = await localStorage.GetItemAsStringAsync(AuthHeaderHandler.TokenKey);
+        token = token?.Trim('"');
 
-        if (string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(token) || !TokenHandler.CanReadToken(token))
         {
-            return Guest;
-        }
-
-        token = token.Trim('"');
-        var handler = new JwtSecurityTokenHandler();
-
-        if (!handler.CanReadToken(token))
-        {
-            await localStorage.RemoveItemAsync(AuthHeaderHandler.TokenKey);
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                await localStorage.RemoveItemAsync(AuthHeaderHandler.TokenKey);
+            }
             return Guest;
         }
 
         JwtSecurityToken jwt;
         try
         {
-            jwt = handler.ReadJwtToken(token);
+            jwt = TokenHandler.ReadJwtToken(token);
         }
         catch (Exception exception) when (
             exception is ArgumentException or FormatException or JsonException or SecurityTokenException)
@@ -41,7 +38,7 @@ public class JwtAuthenticationStateProvider(ILocalStorageService localStorage) :
             return Guest;
         }
 
-        if (jwt.ValidTo <= DateTime.UtcNow)
+        if (jwt.ValidTo != DateTime.MinValue && jwt.ValidTo <= DateTime.UtcNow)
         {
             await localStorage.RemoveItemAsync(AuthHeaderHandler.TokenKey);
             return Guest;

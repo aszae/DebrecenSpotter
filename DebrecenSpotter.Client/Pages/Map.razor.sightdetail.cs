@@ -6,13 +6,14 @@ namespace DebrecenSpotter.Client.Pages;
 
 public partial class Map
 {
+    private bool coverImageFailed;
     private bool isTogglingLike;
     private bool isTogglingVisit;
     private bool isSightGalleryOpen;
     private bool isLoadingGallery;
     private bool galleryFetchedForCurrentSight;
     private int galleryRequestVersion;
-    private List<string> sightGalleryUrls = new();
+    private List<string> sightGalleryUrls = [];
     private string? activeLightboxUrl;
 
     private async Task ToggleLikeAsync()
@@ -20,6 +21,7 @@ public partial class Map
         var sight = selectedSight;
         if (sight is null || isTogglingLike) return;
 
+        loadError = null;
         isTogglingLike = true;
         var prevLiked = sight.IsLikedByCurrentUser;
         var prevCount = sight.LikesCount;
@@ -32,12 +34,16 @@ public partial class Map
             using var response = prevLiked
                 ? await Http.DeleteAsync($"api/sights/{sight.Id}/likes")
                 : await Http.PostAsync($"api/sights/{sight.Id}/likes", null);
+
             if (!response.IsSuccessStatusCode)
             {
                 sight.IsLikedByCurrentUser = prevLiked;
                 sight.LikesCount = prevCount;
                 loadError = "Could not save the like.";
-                return;
+            }
+            else if (selectedMapMarkerFilter == MapMarkerFilter.LikedByMe)
+            {
+                await UpdateMapMarkersAsync("Could not update map points after saving the like.");
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
@@ -57,6 +63,7 @@ public partial class Map
         var sight = selectedSight;
         if (sight is null || isTogglingVisit) return;
 
+        loadError = null;
         isTogglingVisit = true;
         var prevVisited = sight.IsVisitedByCurrentUser;
         var prevCount = sight.VisitsCount;
@@ -75,7 +82,10 @@ public partial class Map
                 sight.IsVisitedByCurrentUser = prevVisited;
                 sight.VisitsCount = prevCount;
                 loadError = "Could not save the visit.";
-                return;
+            }
+            else if (selectedMapMarkerFilter == MapMarkerFilter.VisitedByMe)
+            {
+                await UpdateMapMarkersAsync("Could not update map points after saving the visit.");
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
@@ -92,12 +102,13 @@ public partial class Map
 
     private void ResetSightCardState()
     {
+        coverImageFailed = false;
         isSightGalleryOpen = false;
         isLoadingGallery = false;
         galleryFetchedForCurrentSight = false;
         galleryRequestVersion++;
         activeLightboxUrl = null;
-        sightGalleryUrls = new();
+        sightGalleryUrls = [];
     }
 
     private async Task ToggleSightGalleryAsync()
@@ -108,6 +119,7 @@ public partial class Map
         if (!isSightGalleryOpen || sight is null || galleryFetchedForCurrentSight || isLoadingGallery)
             return;
 
+        loadError = null;
         var requestVersion = ++galleryRequestVersion;
         isLoadingGallery = true;
 

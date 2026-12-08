@@ -79,6 +79,33 @@ namespace DebrecenSpotter.Tests.RepositoryTests
         }
 
         [Fact]
+        public async Task TopSpottings_ExcludeAdminOwnedSpottings()
+        {
+            await using var database = await TestDatabase.CreateAsync();
+            var context = database.Context;
+            var admin = await SeedUserAsync(context, "admin", "admin@example.com", UserRole.Admin);
+            var owner = await SeedUserAsync(context, "spotter", "spotter@example.com");
+            var firstLiker = await SeedUserAsync(context, "first", "first@example.com");
+            var secondLiker = await SeedUserAsync(context, "second", "second@example.com");
+            var today = DateTime.UtcNow;
+            var adminSpotting = CreateSpotting(admin.Id, "admin.webp", today);
+            var userSpotting = CreateSpotting(owner.Id, "user.webp", today);
+            context.Spottings.AddRange(adminSpotting, userSpotting);
+            await context.SaveChangesAsync();
+
+            context.SpottingLikes.AddRange(
+                new SpottingLike { UserId = firstLiker.Id, SpottingId = adminSpotting.Id },
+                new SpottingLike { UserId = secondLiker.Id, SpottingId = adminSpotting.Id },
+                new SpottingLike { UserId = firstLiker.Id, SpottingId = userSpotting.Id });
+            await context.SaveChangesAsync();
+
+            var repository = new SpottingRepository(context);
+
+            Assert.Equal(new[] { userSpotting.Id }, (await repository.GetTopSpottingsByLikesAsync(1)).Select(s => s.Id));
+            Assert.Equal(new[] { userSpotting.Id }, (await repository.GetTodaysTopSpottingsByLikesAsync(1)).Select(s => s.Id));
+        }
+
+        [Fact]
         public async Task LikeOperations_AddRemoveAndIgnoreMissing()
         {
             await using var database = await TestDatabase.CreateAsync();
@@ -119,9 +146,13 @@ namespace DebrecenSpotter.Tests.RepositoryTests
             Assert.Equal(expectedCount, result.Count());
         }
 
-        private static async Task<User> SeedUserAsync(AppDbContext context, string userName, string email)
+        private static async Task<User> SeedUserAsync(
+            AppDbContext context,
+            string userName,
+            string email,
+            UserRole role = UserRole.StandardUser)
         {
-            var user = new User { UserName = userName, Email = email };
+            var user = new User { UserName = userName, Email = email, Role = role };
             context.Users.Add(user);
             await context.SaveChangesAsync();
             return user;

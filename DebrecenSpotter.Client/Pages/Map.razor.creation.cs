@@ -44,19 +44,17 @@ public partial class Map
     private const double MaxSightLatitude = 48.0;
     private const double MinSightLongitude = 21.0;
     private const double MaxSightLongitude = 23.0;
+
     private string SpottingLatitudeDisplay => newSpottingLatitude?.ToString("G", CultureInfo.InvariantCulture) ?? string.Empty;
     private string SpottingLongitudeDisplay => newSpottingLongitude?.ToString("G", CultureInfo.InvariantCulture) ?? string.Empty;
 
     private async Task OpenSpottingForm()
     {
+        CloseDetails();
+        isMapFilterMenuOpen = false;
         isCreateMenuOpen = false;
         createFormError = null;
-        spottingLocationHint = null;
-        newSpottingLatitude = null;
-        newSpottingLongitude = null;
-        showSpottingMapPicker = false;
-        hasSpottingLocation = false;
-        showSpottingCoordinateFields = false;
+        ResetSpottingFormData();
         showSightForm = false;
         showSpottingForm = true;
         await RequestSpottingLocationAsync();
@@ -99,11 +97,11 @@ public partial class Map
 
     private async Task OpenSightForm()
     {
+        CloseDetails();
+        isMapFilterMenuOpen = false;
         isCreateMenuOpen = false;
         createFormError = null;
-        sightLocationHint = null;
-        newSightLatitude = null;
-        newSightLongitude = null;
+        ResetSightFormData();
         showSpottingForm = false;
         showSightForm = true;
         await RequestSightLocationAsync();
@@ -158,7 +156,14 @@ public partial class Map
     private static bool IsWithinRange(double value, double minimum, double maximum) =>
         double.IsFinite(value) && value >= minimum && value <= maximum;
 
-    private void ToggleCreateMenu() => isCreateMenuOpen = !isCreateMenuOpen;
+    private void ToggleCreateMenu()
+    {
+        isCreateMenuOpen = !isCreateMenuOpen;
+        if (isCreateMenuOpen)
+        {
+            isMapFilterMenuOpen = false;
+        }
+    }
 
     private void CloseCreateForm()
     {
@@ -182,12 +187,26 @@ public partial class Map
 
     private void SelectSpottingImage(InputFileChangeEventArgs args)
     {
+        if (args.File.Size > MaxImageSize)
+        {
+            newSpottingImage = null;
+            createFormError = "Image size must not exceed 10 MB.";
+            return;
+        }
+
         newSpottingImage = args.File;
         createFormError = null;
     }
 
     private void SelectSightImage(InputFileChangeEventArgs args)
     {
+        if (args.File.Size > MaxImageSize)
+        {
+            newSightImage = null;
+            createFormError = "Cover image size must not exceed 10 MB.";
+            return;
+        }
+
         newSightImage = args.File;
         createFormError = null;
     }

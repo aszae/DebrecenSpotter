@@ -1,19 +1,49 @@
 .spot-detail-card {
-    overflow: hidden;
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    max-height: 90vh;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     padding: 0;
+    background: rgba(255, 255, 255, 0.98);
+    color: #1e293b;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    animation: cardPopIn 0.18s ease-out;
 }
 
 .spot-detail-image {
     width: 100%;
-    max-height: 220px;
+    height: 220px;
     object-fit: cover;
     display: block;
+    flex-shrink: 0;
 }
 
 .spot-detail-body {
     padding: 1.25rem 1.5rem 1rem;
+}
+
+.spot-detail-body h3 {
+    margin: 0.5rem 0;
+    font-size: 1.3rem;
+    color: #1e293b;
+}
+
+.spot-detail-body p {
+    margin: 0;
+    color: #475569;
+    line-height: 1.55;
+    font-size: 0.95rem;
+}
+
+.spotting-author {
+    display: block;
+    margin-top: 0.65rem;
+    color: #64748b;
+    font-size: 0.85rem;
 }
 
 .sight-stats {
@@ -51,8 +81,10 @@
     cursor: wait;
 }
 
-.stat-btn svg {
+.stat-btn .ui-icon {
     display: block;
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
     color: #64748b;
     transition: color 0.15s ease;
 }
@@ -64,11 +96,11 @@
     color: #1e293b;
 }
 
-.stat-btn.liked svg {
+.stat-btn.liked .ui-icon {
     color: #ef4444;
 }
 
-.stat-btn.visited svg {
+.stat-btn.visited .ui-icon {
     color: #16a34a;
 }
 
@@ -102,6 +134,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+.gallery-toggle-title .ui-icon,
+.gallery-chevron {
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
 }
 
 .gallery-chevron {
@@ -156,8 +194,8 @@
 .gallery-lightbox {
     position: fixed;
     inset: 0;
-    z-index: 2000;
-    background: rgba(15, 23, 42, 0.85);
+    z-index: 2500;
+    background: rgba(15, 23, 42, 0.88);
     display: flex;
     align-items: center;
     justify-content: center;

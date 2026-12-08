@@ -1,6 +1,79 @@
+:root {
+    --responsive-icon-button-size: clamp(34px, calc(3vw + 20px), 48px);
+    --responsive-icon-size: clamp(20px, calc(1.7vw + 12px), 30px);
+    --responsive-small-icon-size: clamp(16px, calc(0.6vw + 14px), 22px);
+    --color-navy: #0f172a;
+    --color-slate: #334155;
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-subtle: #eff6ff;
+}
+
+.ui-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    background-color: currentColor;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+}
+
+.icon-arrow-left {
+    mask-image: url("../images/icons/arrow-left.svg");
+    -webkit-mask-image: url("../images/icons/arrow-left.svg");
+}
+
+.icon-chevron-down {
+    mask-image: url("../images/icons/chevron-down.svg");
+    -webkit-mask-image: url("../images/icons/chevron-down.svg");
+}
+
+.icon-close {
+    mask-image: url("../images/icons/close.svg");
+    -webkit-mask-image: url("../images/icons/close.svg");
+}
+
+.icon-filter {
+    mask-image: url("../images/icons/filter.svg");
+    -webkit-mask-image: url("../images/icons/filter.svg");
+}
+
+.icon-gallery {
+    mask-image: url("../images/icons/gallery.svg");
+    -webkit-mask-image: url("../images/icons/gallery.svg");
+}
+
+.icon-heart {
+    mask-image: url("../images/icons/heart.svg");
+    -webkit-mask-image: url("../images/icons/heart.svg");
+}
+
+.icon-plus {
+    mask-image: url("../images/icons/plus.svg");
+    -webkit-mask-image: url("../images/icons/plus.svg");
+}
+
+.icon-trophy {
+    mask-image: url("../images/icons/trophy.svg");
+    -webkit-mask-image: url("../images/icons/trophy.svg");
+}
+
+.icon-visited {
+    mask-image: url("../images/icons/visited.svg");
+    -webkit-mask-image: url("../images/icons/visited.svg");
+}
+
 html,
 body {
+    min-height: 100%;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+body {
+    overflow-y: auto;
 }
 
 h1:focus {
@@ -33,7 +106,7 @@ a {
 }
 
 .blazor-error-boundary {
-    background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTYiIGhlaWdodD0iNDkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjxjbGlwUGF0aCBpZD0iY2xpcDAiPjxyZWN0IHg9IjIzNSIgeT0iNTEiIHdpZHRoPSI1NiIgaGVpZ2h0PSI0OSIvPjwvY2xpcFBhdGg+PC9kZWZzPjxnIGNsaXAtcGF0aD0idXJsKCNjbGlwMCkiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yMzUgLTUxKSI+PHBhdGggZD0iTTI2My41MDYgNTFDMjY0LjcxNyA1MSAyNjUuODEzIDUxLjQ4MzcgMjY2LjYwNiA1Mi4yNjU4TDI2Ny4wNTIgNTIuNzk4NyAyNjcuNTM5IDUzLjYyODMgMjkwLjE4NSA5Mi4xODMxIDI5MC41NDUgOTIuNzk1IDI5MC42NTYgOTIuOTk2QzI5MC44NzcgOTMuNTEzIDI5MSA5NC4wODE1IDI5MSA5NC42NzgyIDI5MSA5Ny4wNjUxIDI4OS4wMzggOTkgMjg2LjYxNyA5OUwyNDAuMzgzIDk5QzIzNy45NjMgOTkgMjM2IDk3LjA2NTEgMjM2IDk0LjY3ODIgMjM2IDk0LjM3OTkgMjM2LjAzMSA5NC4wODg2IDIzNi4wODkgOTMuODA3MkwyMzYuMzM4IDkzLjAxNjIgMjM2Ljg1OCA5Mi4xMzE0IDI1OS40NzMgNTMuNjI5NCAyNTkuOTYxIDUyLjc5ODUgMjYwLjQwNyA1Mi4yNjU4QzI2MS4yIDUxLjQ4MzcgMjYyLjI5NiA1MSAyNjMuNTA2IDUxWk0yNjMuNTg2IDY2LjAxODNDMjYwLjczNyA2Ni4wMTgzIDI1OS4zMTMgNjcuMTI0NSAyNTkuMzEzIDY5LjMzNyAyNTkuMzEzIDY5LjYxMDIgMjU5LjMzMiA2OS44NjA4IDI1OS4zNzEgNzAuMDg4N0wyNjEuNzk1IDg0LjAxNjEgMjY1LjM4IDg0LjAxNjEgMjY3LjgyMSA2OS43NDc1QzI2Ny44NiA2OS43MzA5IDI2Ny44NzkgNjkuNTg3NyAyNjcuODc5IDY5LjMxNzkgMjY3Ljg3OSA2Ny4xMTgyIDI2Ni40NDggNjYuMDE4MyAyNjMuNTg2IDY2LjAxODNaTTI2My41NzYgODYuMDU0N0MyNjEuMDQ5IDg2LjA1NDcgMjU5Ljc4NiA4Ny4zMDA1IDI1OS43ODYgODkuNzkyMSAyNTkuNzg2IDkyLjI4MzcgMjYxLjA0OSA5My41Mjk1IDI2My41NzYgOTMuNTI5NSAyNjYuMTE2IDkzLjUyOTUgMjY3LjM4NyA5Mi4yODM3IDI2Ny4zODcgODkuNzkyMSAyNjcuMzg3IDg3LjMwMDUgMjY2LjExNiA4Ni4wNTQ3IDI2My41NzYgODYuMDU0N1oiIGZpbGw9IiNGRkU1MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=) no-repeat 1rem/1.8rem, #b32121;
+    background: url("../images/icons/error.svg") no-repeat 1rem/1.8rem, #b32121;
     padding: 1rem 1rem 1rem 3.7rem;
     color: white;
 }
@@ -49,20 +122,10 @@ a {
     height: 8rem;
     inset: 20vh 0 auto 0;
     margin: 0 auto 0 auto;
-}
-
-.loading-progress circle {
-    fill: none;
-    stroke: #e0e0e0;
-    stroke-width: 0.6rem;
-    transform-origin: 50% 50%;
-    transform: rotate(-90deg);
-}
-
-.loading-progress circle:last-child {
-    stroke: #1b6ec2;
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
+    border-radius: 50%;
+    background: conic-gradient(#1b6ec2 var(--blazor-load-percentage, 0%), #e0e0e0 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.6rem), #000 calc(100% - 0.6rem));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 0.6rem), #000 calc(100% - 0.6rem));
 }
 
 .loading-progress-text {
@@ -78,19 +141,19 @@ a {
 
 /* Shared styles for login, registration, and authorization pages */
 .auth-page {
-    position: fixed;
-    inset: 0;
+    position: relative;
+    min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    overflow-x: hidden;
 }
 
 .map-background {
-    position: absolute;
+    position: fixed;
     inset: -20px;
-    width: calc(100% + 40px);
-    height: calc(100% + 40px);
+    width: calc(100vw + 40px);
+    height: calc(100vh + 40px);
     border: 0;
     pointer-events: none;
     filter: blur(2px);
@@ -98,7 +161,7 @@ a {
 }
 
 .background-overlay {
-    position: absolute;
+    position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.55);
     z-index: 1;
@@ -173,7 +236,7 @@ a {
     font-size: 0.9rem;
     font-weight: 600;
     margin-bottom: 0.35rem;
-    color: #334155;
+    color: var(--color-slate);
 }
 
 .form-control {
@@ -185,7 +248,7 @@ a {
 
 .form-control:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
@@ -204,7 +267,7 @@ a {
     padding: 0.7rem;
     border: none;
     border-radius: 8px;
-    background: #2563eb;
+    background: var(--color-primary);
     color: #ffffff;
     font-size: 1rem;
     font-weight: 600;
@@ -216,7 +279,7 @@ a {
 }
 
 .btn-submit:hover:not(:disabled) {
-    background: #1d4ed8;
+    background: var(--color-primary-hover);
     color: #ffffff;
 }
 
@@ -242,7 +305,7 @@ a {
 
 .btn-secondary-outline:hover {
     background: #f1f5f9;
-    color: #0f172a;
+    color: var(--color-navy);
 }
 
 .register-prompt {
@@ -262,7 +325,7 @@ a {
     height: 34px;
     margin: 0 auto 1rem auto;
     border: 3px solid #e2e8f0;
-    border-top-color: #2563eb;
+    border-top-color: var(--color-primary);
     border-radius: 50%;
     animation: authSpin 0.8s linear infinite;
 }
@@ -310,14 +373,14 @@ html.location-permission-pending::after {
 
 .map-header-button {
     position: relative;
-    width: 38px;
-    height: 38px;
+    width: var(--responsive-icon-button-size);
+    height: var(--responsive-icon-button-size);
     display: grid;
     place-items: center;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #2563eb;
+    background: var(--color-primary);
     color: #fff;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     cursor: pointer;
@@ -325,12 +388,12 @@ html.location-permission-pending::after {
 }
 
 .map-header-button:hover {
-    background: #1d4ed8;
+    background: var(--color-primary-hover);
 }
 
-.map-header-button svg {
-    width: 23px;
-    height: 23px;
+.map-header-button .ui-icon {
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
     fill: currentColor;
 }
 
@@ -342,7 +405,7 @@ html.location-permission-pending::after {
     z-index: 1600;
     padding: 0.35rem 0.55rem;
     border-radius: 6px;
-    background: #0f172a;
+    background: var(--color-navy);
     color: #fff;
     font-size: 0.75rem;
     font-weight: 500;
@@ -399,8 +462,58 @@ html.location-permission-pending::after {
 .create-action-dropdown button:hover,
 .create-action-dropdown button:focus-visible {
     outline: none;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--color-primary-subtle);
+    color: var(--color-primary-hover);
+}
+
+.map-filter-control {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 1100;
+    pointer-events: auto;
+}
+
+.map-filter-button {
+    background: var(--color-navy);
+}
+
+.map-filter-button:hover {
+    background: var(--color-slate);
+}
+
+.map-filter-menu {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.6rem);
+    z-index: 1500;
+    min-width: 180px;
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.4rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+}
+
+.map-filter-menu button {
+    border: 0;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    background: transparent;
+    color: #1e293b;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.map-filter-menu button:hover,
+.map-filter-menu button:focus-visible,
+.map-filter-menu button.filter-selected {
+    outline: none;
+    background: var(--color-primary-subtle);
+    color: var(--color-primary-hover);
 }
 
 .map-pick-prompt {
@@ -414,7 +527,7 @@ html.location-permission-pending::after {
     transform: translateX(-50%);
     padding: 0.65rem 1rem;
     border-radius: 999px;
-    background: #0f172a;
+    background: var(--color-navy);
     color: #fff;
     box-shadow: 0 5px 16px rgba(15, 23, 42, 0.35);
     white-space: nowrap;
@@ -426,7 +539,7 @@ html.location-permission-pending::after {
     border-radius: 8px;
     padding: 0.45rem 0.75rem;
     background: #dbeafe;
-    color: #1d4ed8;
+    color: var(--color-primary-hover);
     font-weight: 650;
     cursor: pointer;
 }
@@ -495,11 +608,11 @@ html.location-permission-pending::after {
 }
 
 .leaderboard-action {
-    background: #0f172a;
+    background: var(--color-navy);
 }
 
 .leaderboard-action:hover {
-    background: #334155;
+    background: var(--color-slate);
 }
 
 .map-hud {
@@ -553,7 +666,7 @@ html.location-permission-pending::after {
 }
 
 .btn-logout {
-    background: #2563eb;
+    background: var(--color-primary);
     color: #ffffff;
     border: none;
     border-radius: 999px;
@@ -564,7 +677,7 @@ html.location-permission-pending::after {
 }
 
 .btn-logout:hover {
-    background: #1d4ed8;
+    background: var(--color-primary-hover);
 }
 
 @media (max-width: 480px) {
@@ -586,16 +699,6 @@ html.location-permission-pending::after {
 
     .map-user-controls {
         gap: 0.35rem;
-    }
-
-    .map-header-button {
-        width: 34px;
-        height: 34px;
-    }
-
-    .map-header-button svg {
-        width: 20px;
-        height: 20px;
     }
 
     .btn-logout {
@@ -749,8 +852,8 @@ html.location-permission-pending::after {
     position: absolute;
     top: 0.75rem;
     right: 0.75rem;
-    width: 34px;
-    height: 34px;
+    width: var(--responsive-icon-button-size);
+    height: var(--responsive-icon-button-size);
     display: grid;
     place-items: center;
     padding: 0;
@@ -761,13 +864,9 @@ html.location-permission-pending::after {
     cursor: pointer;
 }
 
-.btn-close-card svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
+.btn-close-card .ui-icon {
+    width: var(--responsive-small-icon-size);
+    height: var(--responsive-small-icon-size);
 }
 
 .spot-detail-image {
@@ -805,7 +904,7 @@ html.location-permission-pending::after {
 
 .badge-sight {
     background: #f1f5f9;
-    color: #334155;
+    color: var(--color-slate);
     border: 1px solid #cbd5e1;
 }
 
@@ -846,13 +945,9 @@ html.location-permission-pending::after {
     cursor: pointer;
 }
 
-.map-toast-error svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
+.map-toast-error .ui-icon {
+    width: var(--responsive-small-icon-size);
+    height: var(--responsive-small-icon-size);
 }
 
 .btn-with-icon {
@@ -860,4 +955,9 @@ html.location-permission-pending::after {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+}
+
+.btn-with-icon .ui-icon {
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
 }

@@ -62,6 +62,7 @@ namespace DebrecenSpotter.Api.Repositories
         {
             return await _dbContext.Spottings
                 .AsNoTracking()
+                .Where(spotting => spotting.User.Role != UserRole.Admin)
                 .Include(s => s.User)
                 .Include(s => s.SpottingLikes)
                 .AsSplitQuery()
@@ -77,6 +78,7 @@ namespace DebrecenSpotter.Api.Repositories
 
             return await _dbContext.Spottings
                 .AsNoTracking()
+                .Where(spotting => spotting.User.Role != UserRole.Admin)
                 .Include(s => s.User)
                 .Include(s => s.SpottingLikes)
                 .AsSplitQuery()

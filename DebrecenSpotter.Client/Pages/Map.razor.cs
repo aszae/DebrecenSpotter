@@ -8,12 +8,24 @@ namespace DebrecenSpotter.Client.Pages;
 public partial class Map
 {
     private DotNetObjectReference<Map>? dotNetRef;
-    private List<SightResponseDto> sights = new();
-    private List<SpottingResponseDto> spottings = new();
+    private List<SightResponseDto> sights = [];
+    private List<SpottingResponseDto> spottings = [];
     private SightResponseDto? selectedSight;
     private SpottingResponseDto? selectedSpotting;
+    private bool spottingImageFailed;
+    private MapMarkerFilter selectedMapMarkerFilter = MapMarkerFilter.All;
+    private bool isMapFilterMenuOpen;
     private string? loadError;
     private bool isLoadingMapData = true;
+
+    private string MapFilterButtonLabel => selectedMapMarkerFilter switch
+    {
+        MapMarkerFilter.SightsOnly => "Filter map points, currently showing sights only",
+        MapMarkerFilter.SpottingsOnly => "Filter map points, currently showing spottings only",
+        MapMarkerFilter.LikedByMe => "Filter map points, currently showing points you liked",
+        MapMarkerFilter.VisitedByMe => "Filter map points, currently showing sights you visited",
+        _ => "Filter map points, currently showing all points"
+    };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -28,11 +40,13 @@ public partial class Map
         {
             loadError = "Could not initialize the map.";
             isLoadingMapData = false;
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
         await LoadMapDataAsync();
         await UpdateMapMarkersAsync("Could not display map points.");
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadMapDataAsync()
@@ -49,17 +63,19 @@ public partial class Map
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            sights = new();
+            sights = [];
             sightsFailed = true;
         }
 
         try
         {
-            spottings = await spottingsRequest ?? throw new JsonException("The spottings response was empty.");
+            var loadedSpottings = await spottingsRequest ?? throw new JsonException("The spottings response was empty.");
+            var cutoff = DateTime.UtcNow.AddHours(-24);
+            spottings = loadedSpottings.Where(spotting => spotting.TimeOfCreation >= cutoff).ToList();
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            spottings = new();
+            spottings = [];
             spottingsFailed = true;
         }
 
@@ -78,26 +94,66 @@ public partial class Map
     {
         var markers = new List<MapMarkerDto>(sights.Count + spottings.Count);
 
-        markers.AddRange(sights.Select(s => new MapMarkerDto(
-            s.Id,
-            "sight",
-            s.Name,
-            s.Latitude,
-            s.Longitude)));
+        if (selectedMapMarkerFilter != MapMarkerFilter.SpottingsOnly)
+        {
+            var filteredSights = selectedMapMarkerFilter switch
+            {
+                MapMarkerFilter.LikedByMe => sights.Where(s => s.IsLikedByCurrentUser),
+                MapMarkerFilter.VisitedByMe => sights.Where(s => s.IsVisitedByCurrentUser),
+                _ => sights
+            };
 
-        markers.AddRange(spottings.Select(sp => new MapMarkerDto(
-            sp.Id,
-            "spotting",
-            string.IsNullOrWhiteSpace(sp.Description) ? "Spotting" : sp.Description,
-            sp.Latitude,
-            sp.Longitude)));
+            markers.AddRange(filteredSights.Select(s => new MapMarkerDto(
+                s.Id,
+                "sight",
+                s.Name,
+                s.Latitude,
+                s.Longitude)));
+        }
+
+        if (selectedMapMarkerFilter is not MapMarkerFilter.SightsOnly and not MapMarkerFilter.VisitedByMe)
+        {
+            var filteredSpottings = selectedMapMarkerFilter == MapMarkerFilter.LikedByMe
+                ? spottings.Where(sp => sp.IsLikedByCurrentUser)
+                : spottings;
+
+            markers.AddRange(filteredSpottings.Select(sp => new MapMarkerDto(
+                sp.Id,
+                "spotting",
+                string.IsNullOrWhiteSpace(sp.Description) ? "Spotting" : sp.Description,
+                sp.Latitude,
+                sp.Longitude)));
+        }
 
         return markers;
+    }
+
+    private void ToggleMapFilterMenu()
+    {
+        isMapFilterMenuOpen = !isMapFilterMenuOpen;
+        if (isMapFilterMenuOpen)
+        {
+            isCreateMenuOpen = false;
+        }
+    }
+
+    private async Task SelectMapMarkerFilterAsync(MapMarkerFilter filter)
+    {
+        selectedMapMarkerFilter = filter;
+        isMapFilterMenuOpen = false;
+
+        if (!isLoadingMapData)
+        {
+            await UpdateMapMarkersAsync("Could not update map filters.");
+        }
     }
 
     [JSInvokable]
     public void OnMarkerClicked(string type, int id)
     {
+        isMapFilterMenuOpen = false;
+        isCreateMenuOpen = false;
+
         if (string.Equals(type, "sight", StringComparison.OrdinalIgnoreCase))
         {
             selectedSight = sights.FirstOrDefault(s => s.Id == id);
@@ -108,6 +164,7 @@ public partial class Map
         {
             selectedSpotting = spottings.FirstOrDefault(sp => sp.Id == id);
             selectedSight = null;
+            spottingImageFailed = false;
         }
 
         StateHasChanged();
@@ -179,4 +236,13 @@ public partial class Map
         string Title,
         double Latitude,
         double Longitude);
+
+    private enum MapMarkerFilter
+    {
+        All,
+        SightsOnly,
+        SpottingsOnly,
+        LikedByMe,
+        VisitedByMe
+    }
 }

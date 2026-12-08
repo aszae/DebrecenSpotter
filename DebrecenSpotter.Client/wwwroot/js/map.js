@@ -2,14 +2,11 @@ window.debrecenMap = {
     map: null,
     markersLayer: null,
     locationPicker: null,
+    markerDotNetHelper: null,
+    markerItems: [],
 
     init: function (elementId, dotNetHelper, items) {
-        if (this.map) {
-            this.cancelLocationSelection();
-            this.map.remove();
-            this.map = null;
-            this.markersLayer = null;
-        }
+        this.dispose();
 
         this.map = L.map(elementId, { zoomControl: false }).setView([47.5316, 21.6273], 14);
         L.control.zoom({ position: 'bottomright' }).addTo(this.map);
@@ -20,6 +17,7 @@ window.debrecenMap = {
 
         this.markersLayer = L.layerGroup().addTo(this.map);
         this.setMarkers(dotNetHelper, items);
+        requestAnimationFrame(() => this.map?.invalidateSize());
     },
 
     getCurrentLocation: function () {
@@ -84,33 +82,46 @@ window.debrecenMap = {
         }
 
         this.map.getContainer().style.cursor = 'crosshair';
-        this.locationPicker = (event) => {
-            this.locationPicker = null;
-            this.map.getContainer().style.cursor = '';
+        this.locationPicker = event => {
+            this.cancelLocationSelection();
             dotNetHelper.invokeMethodAsync('OnMapLocationSelected', event.latlng.lat, event.latlng.lng);
         };
         this.map.once('click', this.locationPicker);
+        this.markersLayer.clearLayers();
     },
 
-    cancelLocationSelection: function () {
+    cancelLocationSelection: function (restoreMarkers = true) {
         if (this.map && this.locationPicker) {
             this.map.off('click', this.locationPicker);
             this.map.getContainer().style.cursor = '';
         }
         this.locationPicker = null;
+        if (restoreMarkers) {
+            this.restoreMarkers();
+        }
+    },
+
+    restoreMarkers: function () {
+        if (this.markerDotNetHelper && this.markersLayer) {
+            this.setMarkers(this.markerDotNetHelper, this.markerItems);
+        }
     },
 
     setMarkers: function (dotNetHelper, items) {
-        if (!this.markersLayer) {
-            throw new Error('Map markers layer is not initialized.');
+        if (!this.map || !this.markersLayer) {
+            return;
         }
+        this.markerDotNetHelper = dotNetHelper;
+        this.markerItems = items;
         this.markersLayer.clearLayers();
+        if (this.locationPicker) {
+            return;
+        }
 
         items.forEach(item => {
             const isSight = item.type === 'sight';
-            const markerClass = isSight ? 'spot-marker marker-sight' : 'spot-marker marker-spotting';
             const markerElement = document.createElement('div');
-            markerElement.className = markerClass;
+            markerElement.className = isSight ? 'spot-marker marker-sight' : 'spot-marker marker-spotting';
             markerElement.title = item.title ?? '';
 
             const image = document.createElement('img');
@@ -120,28 +131,7 @@ window.debrecenMap = {
             image.style.height = '24px';
             image.style.objectFit = 'contain';
 
-            const fallback = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            fallback.setAttribute('viewBox', '0 0 24 24');
-            fallback.setAttribute('width', '22');
-            fallback.setAttribute('height', '22');
-            fallback.setAttribute('fill', 'currentColor');
-            fallback.style.display = 'none';
-
-            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            path.setAttribute(
-                'd',
-                isSight
-                    ? 'M12 2L2 7v2h20V7L12 2zm-7 9v7H3v2h18v-2h-2v-7h-2v7h-4v-7h-2v7H7v-7H5z'
-                    : 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z'
-            );
-            fallback.append(path);
-
-            image.addEventListener('error', () => {
-                image.style.display = 'none';
-                fallback.style.display = 'block';
-            }, { once: true });
-
-            markerElement.append(image, fallback);
+            markerElement.append(image);
 
             const icon = L.divIcon({
                 className: '',
@@ -151,7 +141,13 @@ window.debrecenMap = {
             });
 
             const marker = L.marker([item.latitude, item.longitude], { icon: icon });
-            marker.on('click', () => {
+            marker.on('click', event => {
+                if (this.locationPicker) {
+                    L.DomEvent.stopPropagation(event);
+                    this.cancelLocationSelection();
+                    dotNetHelper.invokeMethodAsync('OnMapLocationSelected', event.latlng.lat, event.latlng.lng);
+                    return;
+                }
                 dotNetHelper.invokeMethodAsync('OnMarkerClicked', item.type, item.id);
             });
 
@@ -160,11 +156,13 @@ window.debrecenMap = {
     },
 
     dispose: function () {
+        this.cancelLocationSelection(false);
         if (this.map) {
-            this.cancelLocationSelection();
             this.map.remove();
             this.map = null;
-            this.markersLayer = null;
         }
+        this.markersLayer = null;
+        this.markerDotNetHelper = null;
+        this.markerItems = [];
     }
 };

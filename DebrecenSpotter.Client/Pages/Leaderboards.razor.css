@@ -2,7 +2,7 @@
     min-height: 100vh;
     padding: 1.5rem;
     background: #f1f5f9;
-    color: #0f172a;
+    color: var(--color-navy);
 }
 
 .leaderboard-header {
@@ -20,21 +20,20 @@
 }
 
 .leaderboard-back {
-    width: 44px;
-    height: 44px;
+    width: var(--responsive-icon-button-size);
+    height: var(--responsive-icon-button-size);
     border: 0;
     border-radius: 50%;
-    background: #0f172a;
+    background: var(--color-navy);
     color: #fff;
     display: grid;
     place-items: center;
     cursor: pointer;
 }
 
-.leaderboard-back svg {
-    width: 24px;
-    height: 24px;
-    fill: currentColor;
+.leaderboard-back .ui-icon {
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
 }
 
 .leaderboard-tabs {
@@ -53,14 +52,14 @@
     border-radius: 999px;
     padding: 0.65rem 1.1rem;
     background: #fff;
-    color: #334155;
+    color: var(--color-slate);
     font-weight: 650;
     cursor: pointer;
 }
 
 .leaderboard-tabs button.active {
-    border-color: #2563eb;
-    background: #2563eb;
+    border-color: var(--color-primary);
+    background: var(--color-primary);
     color: #fff;
 }
 
@@ -92,13 +91,23 @@
     place-items: center;
     border-radius: 50%;
     background: #e2e8f0;
-    color: #334155;
+    color: var(--color-slate);
     font-weight: 750;
 }
 
-.leaderboard-card:nth-child(-n+3) .leaderboard-rank {
-    background: #dbeafe;
-    color: #1d4ed8;
+.leaderboard-card:nth-child(1) .leaderboard-rank {
+    background: #fef3c7;
+    color: #a16207;
+}
+
+.leaderboard-card:nth-child(2) .leaderboard-rank {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.leaderboard-card:nth-child(3) .leaderboard-rank {
+    background: #ffedd5;
+    color: #9a3412;
 }
 
 .leaderboard-entry {
@@ -108,9 +117,34 @@
 
 .leaderboard-entry h2 {
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     font-size: 1rem;
     font-weight: 700;
+}
+
+.leaderboard-title {
+    min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.leaderboard-trophy {
+    flex: 0 0 auto;
+    width: var(--responsive-small-icon-size);
+    height: var(--responsive-small-icon-size);
+}
+
+.leaderboard-card:nth-child(1) .leaderboard-trophy {
+    color: #a16207;
+}
+
+.leaderboard-card:nth-child(2) .leaderboard-trophy {
+    color: #475569;
+}
+
+.leaderboard-card:nth-child(3) .leaderboard-trophy {
+    color: #9a3412;
 }
 
 .leaderboard-entry p {
@@ -129,10 +163,9 @@
     font-weight: 750;
 }
 
-.leaderboard-score svg {
-    width: 19px;
-    height: 19px;
-    fill: currentColor;
+.leaderboard-score .ui-icon {
+    width: var(--responsive-icon-size);
+    height: var(--responsive-icon-size);
 }
 
 .leaderboard-status {

@@ -64,6 +64,7 @@ namespace DebrecenSpotter.Api.Repositories
         {
             return await _dbContext.Users
                 .AsNoTracking()
+                .Where(user => user.Role != UserRole.Admin)
                 .Include(u => u.Spottings)
                 .ThenInclude(s => s.SpottingLikes)
                 .AsSplitQuery()
