@@ -293,7 +293,11 @@
                             }
                             else if (sightGalleryUrls.Count == 0)
                             {
-                                <p class="gallery-empty-text">No gallery images have been uploaded for this sight yet.</p>
+                                <p class="gallery-empty-text"
+                                   role="status"
+                                   aria-label="@(galleryLoadFailed ? "No sight images. The gallery could not be loaded." : "No sight images.")">
+                                    No sight images
+                                </p>
                             }
                             else
                             {
@@ -308,10 +312,65 @@
                                     }
                                 </div>
                             }
+                            <div class="sight-gallery-actions">
+                                <button type="button"
+                                        class="sight-image-upload-button"
+                                        @onclick="OpenSightImageEditor">
+                                    Upload sight image
+                                </button>
+                            </div>
                         </div>
                     }
                 </div>
             </div>
+        </div>
+    }
+
+    @if (isSightImageEditorOpen && selectedSight is not null)
+    {
+        <div class="spot-modal-backdrop" @onclick="CloseSightImageEditor">
+            <section class="create-form-card"
+                     role="dialog"
+                     aria-modal="true"
+                     aria-labelledby="sight-image-editor-title"
+                     @onclick:stopPropagation="true">
+                <button type="button"
+                        class="btn-close-card"
+                        aria-label="Close"
+                        disabled="@isUploadingSightImage"
+                        @onclick="CloseSightImageEditor">
+                    <span class="ui-icon icon-close" aria-hidden="true"></span>
+                </button>
+                <h2 id="sight-image-editor-title">Upload sight image</h2>
+                <form @onsubmit="SubmitSightImageAsync" @onsubmit:preventDefault>
+                    <label for="sight-image-description">Description</label>
+                    <textarea id="sight-image-description"
+                              class="form-control"
+                              maxlength="300"
+                              @bind="newSightImageDescription"
+                              required
+                              disabled="@isUploadingSightImage"></textarea>
+                    <label for="sight-gallery-image">Image</label>
+                    <InputFile id="sight-gallery-image"
+                               accept="image/*"
+                               OnChange="SelectSightGalleryImage"
+                               required
+                               disabled="@isUploadingSightImage" />
+                    @if (newSightGalleryImage is not null)
+                    {
+                        <p class="gallery-selected-file">@newSightGalleryImage.Name</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(galleryUploadError))
+                    {
+                        <p class="create-form-error" role="alert">@galleryUploadError</p>
+                    }
+                    <button type="submit"
+                            class="btn-submit"
+                            disabled="@(isUploadingSightImage || newSightGalleryImage is null)">
+                        @(isUploadingSightImage ? "Uploading..." : "Upload sight image")
+                    </button>
+                </form>
+            </section>
         </div>
     }
 

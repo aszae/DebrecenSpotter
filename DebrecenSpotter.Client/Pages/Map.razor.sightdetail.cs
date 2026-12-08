@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using DebrecenSpotter.Client.Extensions;
 using DebrecenSpotter.Shared.Dtos;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace DebrecenSpotter.Client.Pages;
 
@@ -11,10 +13,16 @@ public partial class Map
     private bool isTogglingVisit;
     private bool isSightGalleryOpen;
     private bool isLoadingGallery;
+    private bool isUploadingSightImage;
+    private bool isSightImageEditorOpen;
     private bool galleryFetchedForCurrentSight;
+    private bool galleryLoadFailed;
     private int galleryRequestVersion;
     private List<string> sightGalleryUrls = [];
     private string? activeLightboxUrl;
+    private string? galleryUploadError;
+    private string newSightImageDescription = string.Empty;
+    private IBrowserFile? newSightGalleryImage;
 
     private async Task ToggleLikeAsync()
     {
@@ -105,7 +113,13 @@ public partial class Map
         coverImageFailed = false;
         isSightGalleryOpen = false;
         isLoadingGallery = false;
+        isUploadingSightImage = false;
+        isSightImageEditorOpen = false;
         galleryFetchedForCurrentSight = false;
+        galleryLoadFailed = false;
+        galleryUploadError = null;
+        newSightImageDescription = string.Empty;
+        newSightGalleryImage = null;
         galleryRequestVersion++;
         activeLightboxUrl = null;
         sightGalleryUrls = [];
@@ -120,6 +134,7 @@ public partial class Map
             return;
 
         loadError = null;
+        galleryLoadFailed = false;
         var requestVersion = ++galleryRequestVersion;
         isLoadingGallery = true;
 
@@ -140,7 +155,7 @@ public partial class Map
         {
             if (selectedSight == sight && requestVersion == galleryRequestVersion)
             {
-                loadError = "Could not load sight images.";
+                galleryLoadFailed = true;
             }
         }
         finally
@@ -148,6 +163,129 @@ public partial class Map
             if (selectedSight == sight && requestVersion == galleryRequestVersion)
             {
                 isLoadingGallery = false;
+            }
+        }
+    }
+
+    private void OpenSightImageEditor()
+    {
+        if (selectedSight is null) return;
+
+        galleryUploadError = null;
+        newSightImageDescription = string.Empty;
+        newSightGalleryImage = null;
+        isSightImageEditorOpen = true;
+    }
+
+    private void CloseSightImageEditor()
+    {
+        if (isUploadingSightImage) return;
+
+        isSightImageEditorOpen = false;
+        galleryUploadError = null;
+        newSightImageDescription = string.Empty;
+        newSightGalleryImage = null;
+    }
+
+    private void SelectSightGalleryImage(InputFileChangeEventArgs args)
+    {
+        if (args.File.Size > MaxImageSize)
+        {
+            newSightGalleryImage = null;
+            galleryUploadError = "Image size must not exceed 10 MB.";
+            return;
+        }
+
+        newSightGalleryImage = args.File;
+        galleryUploadError = null;
+    }
+
+    private async Task SubmitSightImageAsync()
+    {
+        var sight = selectedSight;
+        var image = newSightGalleryImage;
+        if (sight is null || image is null || isUploadingSightImage) return;
+
+        if (string.IsNullOrWhiteSpace(newSightImageDescription))
+        {
+            galleryUploadError = "Description is required.";
+            return;
+        }
+
+        if (newSightImageDescription.Length > 300)
+        {
+            galleryUploadError = "Description cannot exceed 300 characters.";
+            return;
+        }
+
+        isUploadingSightImage = true;
+        galleryUploadError = null;
+
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            content.Add(new StringContent(newSightImageDescription.Trim()), "Description");
+            content.Add(await CreateImageContentAsync(image), "image", image.Name);
+
+            using var response = await Http.PostAsync($"api/sights/{sight.Id}/images", content);
+            if (!response.IsSuccessStatusCode)
+            {
+                if (selectedSight == sight)
+                {
+                    galleryUploadError = await response.ReadErrorMessageAsync("Could not upload the sight image.");
+                }
+                return;
+            }
+
+            var createdImage = await response.Content.ReadFromJsonAsync<SightImageResponseDto>();
+            if (createdImage is null ||
+                createdImage.Id <= 0 ||
+                createdImage.SightId != sight.Id ||
+                string.IsNullOrWhiteSpace(createdImage.ImagePath))
+            {
+                if (selectedSight == sight)
+                {
+                    galleryUploadError = "The server returned an invalid image response.";
+                }
+                return;
+            }
+
+            if (selectedSight == sight)
+            {
+                AddResolvedUrl(sightGalleryUrls, createdImage.ImagePath);
+                galleryLoadFailed = false;
+                isSightImageEditorOpen = false;
+                galleryUploadError = null;
+                newSightImageDescription = string.Empty;
+                newSightGalleryImage = null;
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            if (selectedSight == sight)
+            {
+                galleryUploadError = "Could not connect to the server to upload the image.";
+            }
+        }
+        catch (JsonException)
+        {
+            if (selectedSight == sight)
+            {
+                galleryUploadError = "The server returned an invalid image response.";
+            }
+        }
+        catch (IOException)
+        {
+            if (selectedSight == sight)
+            {
+                galleryUploadError = "Could not read the selected image. Choose a smaller image and try again.";
+            }
+        }
+        finally
+        {
+            if (selectedSight == sight)
+            {
+                isUploadingSightImage = false;
             }
         }
     }
