@@ -122,7 +122,10 @@ window.debrecenMap = {
             const isSight = item.type === 'sight';
             const markerElement = document.createElement('div');
             markerElement.className = isSight ? 'spot-marker marker-sight' : 'spot-marker marker-spotting';
-            markerElement.title = item.title ?? '';
+            const markerTitle = item.title ?? '';
+            markerElement.title = markerTitle.length > 40
+                ? `${markerTitle.slice(0, 37).trimEnd()}...`
+                : markerTitle;
 
             const image = document.createElement('img');
             image.src = isSight ? 'images/logo_feher.svg' : 'images/logo_zold.svg';
@@ -148,11 +151,26 @@ window.debrecenMap = {
                     dotNetHelper.invokeMethodAsync('OnMapLocationSelected', event.latlng.lat, event.latlng.lng);
                     return;
                 }
-                dotNetHelper.invokeMethodAsync('OnMarkerClicked', item.type, item.id);
+                dotNetHelper.invokeMethodAsync('OnMarkerClicked', item.type, item.id)
+                    .catch(error => console.error('Could not open the selected map point.', error));
             });
 
             marker.addTo(this.markersLayer);
         });
+    },
+
+    focusMarker: function (type, id) {
+        if (!this.map) {
+            return false;
+        }
+
+        const item = this.markerItems.find(marker => marker.type === type && marker.id === id);
+        if (!item) {
+            return false;
+        }
+
+        this.map.setView([item.latitude, item.longitude], Math.max(this.map.getZoom(), 16));
+        return true;
     },
 
     dispose: function () {

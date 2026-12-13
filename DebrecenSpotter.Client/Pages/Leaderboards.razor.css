@@ -73,6 +73,7 @@
 }
 
 .leaderboard-card {
+    position: relative;
     min-height: 82px;
     display: flex;
     align-items: center;
@@ -82,6 +83,28 @@
     border-radius: 14px;
     background: #fff;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.leaderboard-card-clickable {
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.leaderboard-card-clickable:hover {
+    border-color: #94a3b8;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+}
+
+.leaderboard-card-link {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.leaderboard-card-link:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
 }
 
 .leaderboard-rank {

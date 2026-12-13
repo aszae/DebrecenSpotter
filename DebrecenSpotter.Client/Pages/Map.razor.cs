@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
 using DebrecenSpotter.Shared.Dtos;
 using Microsoft.JSInterop;
 
@@ -7,6 +8,9 @@ namespace DebrecenSpotter.Client.Pages;
 
 public partial class Map
 {
+    [SupplyParameterFromQuery(Name = "spottingId")]
+    public int? SpottingId { get; set; }
+
     private DotNetObjectReference<Map>? dotNetRef;
     private List<SightResponseDto> sights = [];
     private List<SpottingResponseDto> spottings = [];
@@ -46,6 +50,31 @@ public partial class Map
 
         await LoadMapDataAsync();
         await UpdateMapMarkersAsync("Could not display map points.");
+
+        if (SpottingId is int spottingId)
+        {
+            if (spottings.Any(spotting => spotting.Id == spottingId))
+            {
+                await OnMarkerClicked("spotting", spottingId);
+                try
+                {
+                    var focused = await JS.InvokeAsync<bool>("debrecenMap.focusMarker", "spotting", spottingId);
+                    if (!focused)
+                    {
+                        loadError = "Could not locate the selected spotting on the map.";
+                    }
+                }
+                catch (JSException)
+                {
+                    loadError = "Could not focus the map on the selected spotting.";
+                }
+            }
+            else
+            {
+                loadError ??= "The selected spotting could not be found.";
+            }
+        }
+
         await InvokeAsync(StateHasChanged);
     }
 
@@ -149,7 +178,7 @@ public partial class Map
     }
 
     [JSInvokable]
-    public void OnMarkerClicked(string type, int id)
+    public async Task OnMarkerClicked(string type, int id)
     {
         isMapFilterMenuOpen = false;
         isCreateMenuOpen = false;
@@ -159,23 +188,19 @@ public partial class Map
             selectedSight = sights.FirstOrDefault(s => s.Id == id);
             selectedSpotting = null;
             ResetSightCardState();
+            ResetSpottingCardState();
         }
         else if (string.Equals(type, "spotting", StringComparison.OrdinalIgnoreCase))
         {
             selectedSpotting = spottings.FirstOrDefault(sp => sp.Id == id);
             selectedSight = null;
-            spottingImageFailed = false;
+            ResetSpottingCardState();
         }
 
         StateHasChanged();
-    }
-
-    private void AddResolvedUrl(List<string> target, string? rawPath)
-    {
-        var resolved = ResolveImageUrl(rawPath);
-        if (!string.IsNullOrWhiteSpace(resolved) && !target.Contains(resolved, StringComparer.OrdinalIgnoreCase))
+        if (selectedSight is not null)
         {
-            target.Add(resolved);
+            await LoadSightGalleryAsync(selectedSight);
         }
     }
 
@@ -183,7 +208,8 @@ public partial class Map
     {
         selectedSight = null;
         selectedSpotting = null;
-        activeLightboxUrl = null;
+        CloseSightImageFocus();
+        ResetSpottingCardState();
     }
 
     private string? ResolveImageUrl(string? path)
@@ -237,12 +263,4 @@ public partial class Map
         double Latitude,
         double Longitude);
 
-    private enum MapMarkerFilter
-    {
-        All,
-        SightsOnly,
-        SpottingsOnly,
-        LikedByMe,
-        VisitedByMe
-    }
 }

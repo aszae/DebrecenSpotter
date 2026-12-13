@@ -53,7 +53,13 @@
                 @for (var index = 0; index < entries.Count; index++)
                 {
                     var entry = entries[index];
-                    <li class="leaderboard-card">
+                    <li class="leaderboard-card @(entry.SpottingId.HasValue ? "leaderboard-card-clickable" : "")">
+                        @if (entry.SpottingId is int spottingId)
+                        {
+                            <a class="leaderboard-card-link"
+                               href="@($"/map?spottingId={spottingId}")"
+                               aria-label="Open spotting: @entry.Title"></a>
+                        }
                         <span class="leaderboard-rank">@(index + 1)</span>
                         <div class="leaderboard-entry">
                             <h2>
@@ -61,11 +67,11 @@
                                 {
                                     <span class="leaderboard-trophy ui-icon icon-trophy" aria-hidden="true"></span>
                                 }
-                                <span class="leaderboard-title">@entry.Title</span>
+                                <span class="leaderboard-title">@GetDisplayTitle(entry)</span>
                             </h2>
                             @if (!string.IsNullOrWhiteSpace(entry.Subtitle))
                             {
-                                <p>@entry.Subtitle</p>
+                                <p>@GetDisplaySubtitle(entry)</p>
                             }
                         </div>
                         <span class="leaderboard-score" title="@entry.ScoreLabel">
@@ -81,6 +87,7 @@
 
 @code {
     private const int LeaderboardSize = 20;
+    private const int LeaderboardTextPreviewLength = 80;
 
     private List<LeaderboardEntry> sightEntries = [];
     private List<LeaderboardEntry> spottingEntries = [];
@@ -91,6 +98,28 @@
     private string? loadError;
 
     private void GoToMap() => Navigation.NavigateTo("/map");
+
+    private static string GetDisplayTitle(LeaderboardEntry entry)
+    {
+        if (entry.SpottingId is null || entry.Title.Length <= LeaderboardTextPreviewLength)
+        {
+            return entry.Title;
+        }
+
+        return $"{entry.Title[..LeaderboardTextPreviewLength].TrimEnd()}...";
+    }
+
+    private static string? GetDisplaySubtitle(LeaderboardEntry entry)
+    {
+        if (!entry.TruncateSubtitle ||
+            entry.Subtitle is null ||
+            entry.Subtitle.Length <= LeaderboardTextPreviewLength)
+        {
+            return entry.Subtitle;
+        }
+
+        return $"{entry.Subtitle[..LeaderboardTextPreviewLength].TrimEnd()}...";
+    }
 
     private List<LeaderboardEntry> GetActiveEntries() =>
         activeBoard switch
@@ -128,7 +157,12 @@
             var cutoff = DateTime.UtcNow.AddHours(-24);
 
             sightEntries = sights
-                .Select(sight => new LeaderboardEntry(sight.Name, sight.Description, sight.LikesCount, "Likes"))
+                .Select(sight => new LeaderboardEntry(
+                    sight.Name,
+                    sight.Description,
+                    sight.LikesCount,
+                    "Likes",
+                    TruncateSubtitle: true))
                 .ToList();
             spottingEntries = spottings
                 .Where(spotting => spotting.TimeOfCreation >= cutoff)
@@ -138,7 +172,8 @@
                     string.IsNullOrWhiteSpace(spotting.Description) ? "Spotting" : spotting.Description,
                     $"By {spotting.UserName}",
                     spotting.LikesCount,
-                    "Likes"))
+                    "Likes",
+                    spotting.Id))
                 .ToList();
             spottingTodayEntries = spottingsToday
                 .Where(spotting => spotting.TimeOfCreation >= cutoff)
@@ -146,7 +181,8 @@
                     string.IsNullOrWhiteSpace(spotting.Description) ? "Spotting" : spotting.Description,
                     $"By {spotting.UserName}",
                     spotting.LikesCount,
-                    "Likes"))
+                    "Likes",
+                    spotting.Id))
                 .ToList();
             userEntries = users
                 .Select(user => new LeaderboardEntry(user.UserName, null, user.TotalReceivedLikes, "Likes received"))
@@ -178,5 +214,11 @@
         Users
     }
 
-    private sealed record LeaderboardEntry(string Title, string? Subtitle, int Score, string ScoreLabel);
+    private sealed record LeaderboardEntry(
+        string Title,
+        string? Subtitle,
+        int Score,
+        string ScoreLabel,
+        int? SpottingId = null,
+        bool TruncateSubtitle = false);
 }

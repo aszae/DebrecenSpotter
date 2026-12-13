@@ -1,0 +1,117 @@
+@using DebrecenSpotter.Client.Pages
+
+<div class="map-filter-control">
+    <button type="button"
+            class="map-header-button map-filter-button"
+            data-tooltip="Filter map points"
+            aria-label="@FilterButtonLabel"
+            aria-expanded="@IsFilterMenuOpen"
+            aria-controls="map-filter-options"
+            @onclick="ToggleFilterMenu">
+        <span class="ui-icon icon-filter" aria-hidden="true"></span>
+    </button>
+    @if (IsFilterMenuOpen)
+    {
+        <div id="map-filter-options" class="map-filter-menu" role="group" aria-label="Filter map points">
+            <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.All)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.All ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.All)">All points</button>
+            <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.SightsOnly)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.SightsOnly ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.SightsOnly)">Sights only</button>
+            <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.SpottingsOnly)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.SpottingsOnly ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.SpottingsOnly)">Spottings only</button>
+            <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.LikedByMe)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.LikedByMe ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.LikedByMe)">Liked by me</button>
+            <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.VisitedByMe)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.VisitedByMe ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.VisitedByMe)">Visited by me</button>
+        </div>
+    }
+</div>
+
+<div class="map-hud">
+    <div class="map-legend">
+        <span class="legend-item">
+            <span class="legend-dot sight-dot"></span> Sight
+        </span>
+        <span class="legend-item">
+            <span class="legend-dot spotting-dot"></span> Spotting
+        </span>
+    </div>
+
+    <AuthorizeView>
+        <Authorized Context="authContext">
+            <div class="map-user-controls">
+                <div class="map-header-actions">
+                    <AuthorizeView Roles="Admin">
+                        <Authorized>
+                            <div class="create-action-menu @(IsCreateMenuOpen ? "menu-open" : "")">
+                                <button type="button"
+                                        class="map-header-button"
+                                        data-tooltip="Create"
+                                        aria-label="Create"
+                                        aria-expanded="@IsCreateMenuOpen"
+                                        aria-controls="create-actions"
+                                        @onclick="ToggleCreateMenu">
+                                    <span class="ui-icon icon-plus" aria-hidden="true"></span>
+                                </button>
+                                @if (IsCreateMenuOpen)
+                                {
+                                    <div id="create-actions"
+                                         class="create-action-dropdown"
+                                         role="group"
+                                         aria-label="Create options">
+                                        <button type="button" @onclick="CreateSight">Create a sight</button>
+                                        <button type="button" @onclick="CreateSpotting">Create a spotting</button>
+                                    </div>
+                                }
+                            </div>
+                        </Authorized>
+                        <NotAuthorized>
+                            <button type="button"
+                                    class="map-header-button"
+                                    data-tooltip="Create a spotting"
+                                    aria-label="Create a spotting"
+                                    @onclick="CreateSpotting">
+                                <span class="ui-icon icon-plus" aria-hidden="true"></span>
+                            </button>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                    <button type="button"
+                            class="map-header-button leaderboard-action"
+                            data-tooltip="Leaderboards"
+                            aria-label="Open leaderboards"
+                            @onclick="OpenLeaderboards">
+                        <span class="ui-icon icon-trophy" aria-hidden="true"></span>
+                    </button>
+                </div>
+                <div class="user-pill">
+                    <span>@authContext.User.Identity?.Name</span>
+                    <button type="button" class="btn-logout" @onclick="Logout">Logout</button>
+                </div>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    [Parameter] public string FilterButtonLabel { get; set; } = string.Empty;
+    [Parameter] public bool IsFilterMenuOpen { get; set; }
+    [Parameter] public MapMarkerFilter SelectedMapMarkerFilter { get; set; }
+    [Parameter] public EventCallback ToggleFilterMenu { get; set; }
+    [Parameter] public EventCallback<MapMarkerFilter> SelectMapMarkerFilter { get; set; }
+    [Parameter] public bool IsCreateMenuOpen { get; set; }
+    [Parameter] public EventCallback ToggleCreateMenu { get; set; }
+    [Parameter] public EventCallback CreateSight { get; set; }
+    [Parameter] public EventCallback CreateSpotting { get; set; }
+    [Parameter] public EventCallback OpenLeaderboards { get; set; }
+    [Parameter] public EventCallback Logout { get; set; }
+}

@@ -9,91 +9,17 @@
 <div class="map-page">
     <div id="debrecen-map" class="map-canvas"></div>
 
-    <div class="map-filter-control">
-        <button type="button"
-                class="map-header-button map-filter-button"
-                data-tooltip="Filter map points"
-                aria-label="@MapFilterButtonLabel"
-                aria-expanded="@isMapFilterMenuOpen"
-                aria-controls="map-filter-options"
-                @onclick="ToggleMapFilterMenu">
-            <span class="ui-icon icon-filter" aria-hidden="true"></span>
-        </button>
-        @if (isMapFilterMenuOpen)
-        {
-            <div id="map-filter-options" class="map-filter-menu" role="group" aria-label="Filter map points">
-                <button type="button"
-                        aria-pressed="@(selectedMapMarkerFilter == MapMarkerFilter.All)"
-                        class="@(selectedMapMarkerFilter == MapMarkerFilter.All ? "filter-selected" : "")"
-                        @onclick="() => SelectMapMarkerFilterAsync(MapMarkerFilter.All)">All points</button>
-                <button type="button"
-                        aria-pressed="@(selectedMapMarkerFilter == MapMarkerFilter.SightsOnly)"
-                        class="@(selectedMapMarkerFilter == MapMarkerFilter.SightsOnly ? "filter-selected" : "")"
-                        @onclick="() => SelectMapMarkerFilterAsync(MapMarkerFilter.SightsOnly)">Sights only</button>
-                <button type="button"
-                        aria-pressed="@(selectedMapMarkerFilter == MapMarkerFilter.SpottingsOnly)"
-                        class="@(selectedMapMarkerFilter == MapMarkerFilter.SpottingsOnly ? "filter-selected" : "")"
-                        @onclick="() => SelectMapMarkerFilterAsync(MapMarkerFilter.SpottingsOnly)">Spottings only</button>
-                <button type="button"
-                        aria-pressed="@(selectedMapMarkerFilter == MapMarkerFilter.LikedByMe)"
-                        class="@(selectedMapMarkerFilter == MapMarkerFilter.LikedByMe ? "filter-selected" : "")"
-                        @onclick="() => SelectMapMarkerFilterAsync(MapMarkerFilter.LikedByMe)">Liked by me</button>
-                <button type="button"
-                        aria-pressed="@(selectedMapMarkerFilter == MapMarkerFilter.VisitedByMe)"
-                        class="@(selectedMapMarkerFilter == MapMarkerFilter.VisitedByMe ? "filter-selected" : "")"
-                        @onclick="() => SelectMapMarkerFilterAsync(MapMarkerFilter.VisitedByMe)">Visited by me</button>
-            </div>
-        }
-    </div>
-
-    <div class="map-hud">
-        <div class="map-legend">
-            <span class="legend-item">
-                <span class="legend-dot sight-dot"></span> Sight
-            </span>
-            <span class="legend-item">
-                <span class="legend-dot spotting-dot"></span> Spotting
-            </span>
-        </div>
-
-        <AuthorizeView>
-            <Authorized Context="authContext">
-                <div class="map-user-controls">
-                    <div class="map-header-actions">
-                        <AuthorizeView Roles="Admin">
-                            <Authorized Context="adminContext">
-                                <div class="create-action-menu @(isCreateMenuOpen ? "menu-open" : "")">
-                                    <button type="button" class="map-header-button" data-tooltip="Create" aria-label="Create" aria-haspopup="menu"
-                                            aria-expanded="@isCreateMenuOpen" @onclick="ToggleCreateMenu">
-                                        <span class="ui-icon icon-plus" aria-hidden="true"></span>
-                                    </button>
-                                    @if (isCreateMenuOpen)
-                                    {
-                                        <div class="create-action-dropdown" role="menu">
-                                            <button type="button" role="menuitem" @onclick="OpenSightForm">Create a sight</button>
-                                            <button type="button" role="menuitem" @onclick="OpenSpottingForm">Create a spotting</button>
-                                        </div>
-                                    }
-                                </div>
-                            </Authorized>
-                            <NotAuthorized Context="nonAdminContext">
-                                <button type="button" class="map-header-button" data-tooltip="Create a spotting" aria-label="Create a spotting" @onclick="OpenSpottingForm">
-                                    <span class="ui-icon icon-plus" aria-hidden="true"></span>
-                                </button>
-                            </NotAuthorized>
-                        </AuthorizeView>
-                        <button type="button" class="map-header-button leaderboard-action" data-tooltip="Leaderboards" aria-label="Open leaderboards" @onclick="OpenLeaderboards">
-                            <span class="ui-icon icon-trophy" aria-hidden="true"></span>
-                        </button>
-                    </div>
-                    <div class="user-pill">
-                        <span>@authContext.User.Identity?.Name</span>
-                        <button type="button" class="btn-logout" @onclick="LogoutAsync">Logout</button>
-                    </div>
-                </div>
-            </Authorized>
-        </AuthorizeView>
-    </div>
+    <MapControls FilterButtonLabel="@MapFilterButtonLabel"
+                 IsFilterMenuOpen="@isMapFilterMenuOpen"
+                 SelectedMapMarkerFilter="@selectedMapMarkerFilter"
+                 ToggleFilterMenu="ToggleMapFilterMenu"
+                 SelectMapMarkerFilter="SelectMapMarkerFilterAsync"
+                 IsCreateMenuOpen="@isCreateMenuOpen"
+                 ToggleCreateMenu="ToggleCreateMenu"
+                 CreateSight="OpenSightForm"
+                 CreateSpotting="OpenSpottingForm"
+                 OpenLeaderboards="OpenLeaderboards"
+                 Logout="LogoutAsync" />
 
     @if (!string.IsNullOrWhiteSpace(loadError))
     {
@@ -174,7 +100,7 @@
                         <InputFile id="spotting-image" accept="image/*" OnChange="SelectSpottingImage" />
                         @if (!string.IsNullOrWhiteSpace(createFormError))
                         {
-                            <p class="create-form-error">@createFormError</p>
+                            <p class="create-form-error" role="alert">@createFormError</p>
                         }
                         <button type="submit" class="btn-submit" disabled="@(isSubmittingCreate || isGettingLocation || isLoadingMapData)">
                             @(isSubmittingCreate ? "Creating..." : "Create Spotting")
@@ -215,7 +141,7 @@
                         <InputFile id="sight-image" accept="image/*" OnChange="SelectSightImage" />
                         @if (!string.IsNullOrWhiteSpace(createFormError))
                         {
-                            <p class="create-form-error">@createFormError</p>
+                            <p class="create-form-error" role="alert">@createFormError</p>
                         }
                         <button type="submit" class="btn-submit" disabled="@(isSubmittingCreate || isGettingLocation || isLoadingMapData)">
                             @(isSubmittingCreate ? "Creating..." : "Create Sight")
@@ -241,84 +167,128 @@
 
                 @if (!string.IsNullOrWhiteSpace(coverImage) && !coverImageFailed)
                 {
-                    <img src="@coverImage"
-                         alt="@selectedSight.Name"
-                         class="spot-detail-image"
-                         @onerror="() => coverImageFailed = true" />
+                    <button type="button"
+                            class="spot-detail-cover-button"
+                            aria-label="Enlarge sight cover image"
+                            @onclick="() => OpenCoverImageFocus(coverImage, selectedSight.Name)">
+                        <img src="@coverImage"
+                             alt="@selectedSight.Name"
+                             class="spot-detail-image"
+                             @onerror="() => coverImageFailed = true" />
+                    </button>
                 }
 
                 <div class="spot-detail-body">
-                    <span class="spot-badge badge-sight">Sight</span>
-                    <h3>@selectedSight.Name</h3>
-                    <p>@selectedSight.Description</p>
-
-                    <div class="sight-stats">
+                    <div class="sight-heading">
                         <button type="button"
                                 class="stat-btn @(selectedSight.IsLikedByCurrentUser ? "liked" : "")"
                                 disabled="@isTogglingLike"
-                                @onclick="ToggleLikeAsync"
-                                title="Like">
+                                aria-label="@(selectedSight.IsLikedByCurrentUser ? "Unlike sight" : "Like sight")"
+                                title="@(selectedSight.IsLikedByCurrentUser ? "Unlike" : "Like")"
+                                @onclick="ToggleLikeAsync">
                             <span class="ui-icon icon-heart" aria-hidden="true"></span>
                             <span class="stat-count">@selectedSight.LikesCount</span>
                         </button>
-
                         <button type="button"
-                                class="stat-btn @(selectedSight.IsVisitedByCurrentUser ? "visited" : "")"
-                                disabled="@isTogglingVisit"
-                                @onclick="ToggleVisitAsync"
-                                title="Visited">
+                            class="stat-btn @(selectedSight.IsVisitedByCurrentUser ? "visited" : "")"
+                            disabled="@isTogglingVisit"
+                            aria-label="@(selectedSight.IsVisitedByCurrentUser ? "Remove visit" : "Mark sight as visited")"
+                            title="@(selectedSight.IsVisitedByCurrentUser ? "Visited" : "Mark as visited")"
+                            @onclick="ToggleVisitAsync">
                             <span class="ui-icon icon-visited" aria-hidden="true"></span>
                             <span class="stat-count">@selectedSight.VisitsCount</span>
                         </button>
+                        <span class="spot-badge badge-sight">Sight</span>
                     </div>
+                    <h3>@selectedSight.Name</h3>
+                    <p>@selectedSight.Description</p>
                 </div>
 
                 <div class="sight-gallery-drawer">
-                    <button type="button"
-                            class="sight-gallery-toggle @(isSightGalleryOpen ? "open" : "")"
-                            @onclick="ToggleSightGalleryAsync">
-                        <span class="gallery-toggle-title">
-                            <span class="ui-icon icon-gallery" aria-hidden="true"></span>
-                            <span>Sight Images (@sightGalleryUrls.Count)</span>
-                        </span>
-                        <span class="ui-icon icon-chevron-down gallery-chevron" aria-hidden="true"></span>
-                    </button>
+                    <div class="sight-gallery-header">
+                        <button type="button"
+                                class="sight-gallery-toggle @(isSightGalleryOpen ? "open" : "")"
+                                @onclick="ToggleSightGalleryAsync">
+                            <span class="gallery-toggle-title">
+                                <span class="ui-icon icon-gallery" aria-hidden="true"></span>
+                                <span>Sight Images (@SightGalleryCountLabel)</span>
+                            </span>
+                            <span class="ui-icon icon-chevron-down gallery-chevron" aria-hidden="true"></span>
+                        </button>
+                        <button type="button"
+                                class="sight-image-upload-button"
+                                @onclick="OpenSightImageEditor">
+                            Upload sight image
+                        </button>
+                    </div>
 
                     @if (isSightGalleryOpen)
                     {
                         <div class="sight-gallery-panel">
                             @if (isLoadingGallery)
                             {
-                                <p class="gallery-empty-text">Loading images...</p>
+                                <p class="gallery-empty-text" role="status">Loading images...</p>
                             }
-                            else if (sightGalleryUrls.Count == 0)
+                            else if (galleryLoadFailed)
                             {
-                                <p class="gallery-empty-text"
-                                   role="status"
-                                   aria-label="@(galleryLoadFailed ? "No sight images. The gallery could not be loaded." : "No sight images.")">
-                                    No sight images
-                                </p>
+                                <p class="gallery-empty-text" role="alert">Could not load sight images.</p>
+                                <button type="button"
+                                        class="gallery-retry-button"
+                                        @onclick="RetrySightGalleryAsync">
+                                    Try again
+                                </button>
+                            }
+                            else if (sightGalleryImages.Count == 0)
+                            {
+                                <p class="gallery-empty-text" role="status">No sight images</p>
                             }
                             else
                             {
-                                <div class="sight-gallery-grid">
-                                    @foreach (var imgUrl in sightGalleryUrls)
-                                    {
-                                        <button type="button"
-                                                class="gallery-thumb-btn"
-                                                @onclick="() => activeLightboxUrl = imgUrl">
-                                            <img src="@imgUrl" alt="@selectedSight.Name" loading="lazy" />
-                                        </button>
-                                    }
+                                <div class="sight-gallery-scroll">
+                                    <div class="sight-gallery-feed">
+                                        @foreach (var galleryImage in sightGalleryImages)
+                                        {
+                                            var imageUrl = ResolveImageUrl(galleryImage.ImagePath);
+                                            if (imageUrl is null)
+                                            {
+                                                continue;
+                                            }
+
+                                            var description = galleryImage.Description ?? string.Empty;
+                                            var isDescriptionExpanded = expandedSightImageDescriptions.Contains(galleryImage.Id);
+                                            <article class="sight-gallery-post">
+                                                <button type="button"
+                                                        class="gallery-post-image"
+                                                        aria-label="View sight image"
+                                                        @onclick="() => OpenSightImageFocus(galleryImage.Id)">
+                                                    <img src="@imageUrl"
+                                                         alt="@(string.IsNullOrWhiteSpace(description) ? selectedSight.Name : description)"
+                                                         loading="lazy" />
+                                                </button>
+                                                @if (!string.IsNullOrWhiteSpace(description))
+                                                {
+                                                    <div class="gallery-post-description">
+                                                        <p>
+                                                            @(isDescriptionExpanded || description.Length <= SightImageDescriptionPreviewLength
+                                                                ? description
+                                                                : $"{description[..SightImageDescriptionPreviewLength].TrimEnd()}...")
+                                                        </p>
+                                                        @if (description.Length > SightImageDescriptionPreviewLength)
+                                                        {
+                                                            <button type="button"
+                                                                    class="gallery-description-toggle"
+                                                                    aria-expanded="@isDescriptionExpanded"
+                                                                    @onclick="() => ToggleSightImageDescription(galleryImage.Id)">
+                                                                @(isDescriptionExpanded ? "Show less" : "Show more")
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                }
+                                            </article>
+                                        }
+                                    </div>
                                 </div>
                             }
-                            <div class="sight-gallery-actions">
-                                <button type="button"
-                                        class="sight-image-upload-button"
-                                        @onclick="OpenSightImageEditor">
-                                    Upload sight image
-                                </button>
-                            </div>
                         </div>
                     }
                 </div>
@@ -374,14 +344,47 @@
         </div>
     }
 
-    @if (!string.IsNullOrWhiteSpace(activeLightboxUrl))
+    @if (activeLightboxImageId is not null || !string.IsNullOrWhiteSpace(activeLightboxCoverImageUrl))
     {
-        <div class="gallery-lightbox" @onclick="() => activeLightboxUrl = null">
-            <button type="button" class="btn-close-card" aria-label="Close image" @onclick="() => activeLightboxUrl = null">
-                <span class="ui-icon icon-close" aria-hidden="true"></span>
-            </button>
-            <img src="@activeLightboxUrl" alt="Enlarged image" @onclick:stopPropagation="true" />
-        </div>
+        @if (!string.IsNullOrWhiteSpace(ActiveLightboxImageUrl))
+        {
+            <div class="gallery-lightbox"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-label="Sight image viewer">
+                <button type="button"
+                        class="btn-close-card"
+                        aria-label="Close image viewer"
+                        @onclick="CloseSightImageFocus">
+                    <span class="ui-icon icon-close" aria-hidden="true"></span>
+                </button>
+                @if (activeLightboxImageId is not null && sightGalleryImages.Count > 1)
+                {
+                    <button type="button"
+                            class="gallery-lightbox-nav gallery-lightbox-prev"
+                            aria-label="Previous sight image"
+                            disabled="@(ActiveLightboxImageIndex == 0)"
+                            @onclick:stopPropagation="true"
+                            @onclick="() => ChangeSightImageFocus(-1)">
+                        <span class="ui-icon icon-arrow-left" aria-hidden="true"></span>
+                    </button>
+                }
+                <div class="gallery-lightbox-content" @onclick:stopPropagation="true">
+                    <img src="@ActiveLightboxImageUrl" alt="@ActiveLightboxImageAlt" />
+                </div>
+                @if (activeLightboxImageId is not null && sightGalleryImages.Count > 1)
+                {
+                    <button type="button"
+                            class="gallery-lightbox-nav gallery-lightbox-next"
+                            aria-label="Next sight image"
+                            disabled="@(ActiveLightboxImageIndex == sightGalleryImages.Count - 1)"
+                            @onclick:stopPropagation="true"
+                            @onclick="() => ChangeSightImageFocus(1)">
+                        <span class="ui-icon icon-arrow-left" aria-hidden="true"></span>
+                    </button>
+                }
+            </div>
+        }
     }
 
     @if (selectedSpotting is not null)
@@ -389,25 +392,62 @@
         var spottingTitle = string.IsNullOrWhiteSpace(selectedSpotting.Description)
             ? "Spotting"
             : selectedSpotting.Description;
+        var spottingDescription = spottingTitle;
+        var isSpottingDescriptionLong = spottingDescription.Length > SpottingDescriptionPreviewLength;
+        var spottingDescriptionPreview = isSpottingDescriptionExpanded && isSpottingDescriptionLong
+            ? spottingDescription
+            : isSpottingDescriptionLong
+                ? $"{spottingDescription[..SpottingDescriptionPreviewLength].TrimEnd()}..."
+                : spottingDescription;
         var spottingImage = ResolveImageUrl(selectedSpotting.ImagePath);
 
         <div class="spot-modal-backdrop" @onclick="CloseDetails">
-            <div class="spot-detail-card" @onclick:stopPropagation="true">
+            <div class="spot-detail-card spotting-detail-card @(isSpottingDescriptionExpanded ? "spotting-description-expanded" : "")"
+                 @onclick:stopPropagation="true">
                 <button type="button" class="btn-close-card" aria-label="Close" @onclick="CloseDetails">
                     <span class="ui-icon icon-close" aria-hidden="true"></span>
                 </button>
 
                 @if (!string.IsNullOrWhiteSpace(spottingImage) && !spottingImageFailed)
                 {
-                    <img src="@spottingImage"
-                         alt="@spottingTitle"
-                         class="spot-detail-image"
-                         @onerror="() => spottingImageFailed = true" />
+                    <button type="button"
+                            class="spot-detail-cover-button"
+                            aria-label="Enlarge spotting image"
+                            @onclick="() => OpenCoverImageFocus(spottingImage, spottingTitle)">
+                        <img src="@spottingImage"
+                             alt="@spottingTitle"
+                             class="spot-detail-image"
+                             @onerror="() => spottingImageFailed = true" />
+                    </button>
                 }
 
-                <div class="spot-detail-body">
-                    <span class="spot-badge badge-spotting">Spotting</span>
-                    <h3>@spottingTitle</h3>
+                <div class="spot-detail-body spotting-detail-body">
+                    <div class="spotting-heading">
+                        <button type="button"
+                                class="stat-btn @(selectedSpotting.IsLikedByCurrentUser ? "liked" : "")"
+                                disabled="@isTogglingSpottingLike"
+                                aria-label="@(selectedSpotting.IsLikedByCurrentUser ? "Unlike spotting" : "Like spotting")"
+                                title="@(selectedSpotting.IsLikedByCurrentUser ? "Unlike" : "Like")"
+                                @onclick="ToggleSpottingLikeAsync">
+                            <span class="ui-icon icon-heart" aria-hidden="true"></span>
+                            <span class="stat-count">@selectedSpotting.LikesCount</span>
+                        </button>
+                        <span class="spot-badge badge-spotting">Spotting</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(spottingLikeError))
+                    {
+                        <p class="spotting-like-error" role="alert">@spottingLikeError</p>
+                    }
+                    <h3 class="spotting-description">@spottingDescriptionPreview</h3>
+                    @if (isSpottingDescriptionLong)
+                    {
+                        <button type="button"
+                                class="spotting-description-toggle"
+                                aria-expanded="@isSpottingDescriptionExpanded"
+                                @onclick="ToggleSpottingDescription">
+                            @(isSpottingDescriptionExpanded ? "Show less" : "Show more")
+                        </button>
+                    }
                     @if (!string.IsNullOrWhiteSpace(selectedSpotting.UserName))
                     {
                         <small class="spotting-author">Submitted by: @selectedSpotting.UserName</small>

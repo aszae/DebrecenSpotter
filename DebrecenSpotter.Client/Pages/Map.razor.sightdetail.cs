@@ -8,9 +8,14 @@ namespace DebrecenSpotter.Client.Pages;
 
 public partial class Map
 {
+    private const int SightImageDescriptionPreviewLength = 80;
+    private const int SpottingDescriptionPreviewLength = 80;
+
     private bool coverImageFailed;
     private bool isTogglingLike;
     private bool isTogglingVisit;
+    private bool isTogglingSpottingLike;
+    private bool isSpottingDescriptionExpanded;
     private bool isSightGalleryOpen;
     private bool isLoadingGallery;
     private bool isUploadingSightImage;
@@ -18,9 +23,25 @@ public partial class Map
     private bool galleryFetchedForCurrentSight;
     private bool galleryLoadFailed;
     private int galleryRequestVersion;
-    private List<string> sightGalleryUrls = [];
-    private string? activeLightboxUrl;
+    private List<SightImageResponseDto> sightGalleryImages = [];
+    private HashSet<int> expandedSightImageDescriptions = [];
+    private string? activeLightboxCoverImageUrl;
+    private string? activeLightboxImageAlt;
+    private int ActiveLightboxImageIndex =>
+        activeLightboxImageId is int imageId
+            ? sightGalleryImages.FindIndex(image => image.Id == imageId)
+            : -1;
+    private SightImageResponseDto? ActiveLightboxImage =>
+        ActiveLightboxImageIndex >= 0 ? sightGalleryImages[ActiveLightboxImageIndex] : null;
+    private string? ActiveLightboxImageUrl =>
+        activeLightboxCoverImageUrl ?? ResolveImageUrl(ActiveLightboxImage?.ImagePath);
+    private string ActiveLightboxImageAlt =>
+        activeLightboxImageAlt ?? selectedSight?.Name ?? "Sight image";
+    private string SightGalleryCountLabel =>
+        galleryFetchedForCurrentSight ? sightGalleryImages.Count.ToString() : "...";
+    private int? activeLightboxImageId;
     private string? galleryUploadError;
+    private string? spottingLikeError;
     private string newSightImageDescription = string.Empty;
     private IBrowserFile? newSightGalleryImage;
 
@@ -39,31 +60,111 @@ public partial class Map
 
         try
         {
-            using var response = prevLiked
-                ? await Http.DeleteAsync($"api/sights/{sight.Id}/likes")
-                : await Http.PostAsync($"api/sights/{sight.Id}/likes", null);
+            var saved = await SendLikeRequestAsync(
+                $"api/sights/{sight.Id}/likes",
+                prevLiked,
+                message => loadError = message,
+                "Could not save the like.",
+                "An error occurred while sending the like.");
 
-            if (!response.IsSuccessStatusCode)
+            if (!saved)
             {
                 sight.IsLikedByCurrentUser = prevLiked;
                 sight.LikesCount = prevCount;
-                loadError = "Could not save the like.";
             }
             else if (selectedMapMarkerFilter == MapMarkerFilter.LikedByMe)
             {
                 await UpdateMapMarkersAsync("Could not update map points after saving the like.");
             }
         }
-        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
-        {
-            sight.IsLikedByCurrentUser = prevLiked;
-            sight.LikesCount = prevCount;
-            loadError = "An error occurred while sending the like.";
-        }
         finally
         {
             isTogglingLike = false;
         }
+    }
+
+    private async Task ToggleSpottingLikeAsync()
+    {
+        var spotting = selectedSpotting;
+        if (spotting is null || isTogglingSpottingLike) return;
+
+        isTogglingSpottingLike = true;
+        spottingLikeError = null;
+        var wasLiked = spotting.IsLikedByCurrentUser;
+        var previousLikesCount = spotting.LikesCount;
+
+        spotting.IsLikedByCurrentUser = !wasLiked;
+        spotting.LikesCount = Math.Max(0, previousLikesCount + (spotting.IsLikedByCurrentUser ? 1 : -1));
+
+        try
+        {
+            var saved = await SendLikeRequestAsync(
+                $"api/spottings/{spotting.Id}/likes",
+                wasLiked,
+                message =>
+                {
+                    if (selectedSpotting == spotting)
+                    {
+                        spottingLikeError = message;
+                    }
+                },
+                "Could not save the like.",
+                "An error occurred while sending the like.");
+
+            if (!saved)
+            {
+                spotting.IsLikedByCurrentUser = wasLiked;
+                spotting.LikesCount = previousLikesCount;
+            }
+            else if (selectedSpotting == spotting && selectedMapMarkerFilter == MapMarkerFilter.LikedByMe)
+            {
+                await UpdateMapMarkersAsync("Could not update map points after saving the spotting like.");
+            }
+        }
+        finally
+        {
+            isTogglingSpottingLike = false;
+        }
+    }
+
+    private async Task<bool> SendLikeRequestAsync(
+        string endpoint,
+        bool wasLiked,
+        Action<string> reportError,
+        string saveError,
+        string requestError)
+    {
+        try
+        {
+            using var response = wasLiked
+                ? await Http.DeleteAsync(endpoint)
+                : await Http.PostAsync(endpoint, null);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                reportError(saveError);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            reportError(requestError);
+            return false;
+        }
+    }
+
+    private void ToggleSpottingDescription()
+    {
+        isSpottingDescriptionExpanded = !isSpottingDescriptionExpanded;
+    }
+
+    private void ResetSpottingCardState()
+    {
+        spottingImageFailed = false;
+        isSpottingDescriptionExpanded = false;
+        spottingLikeError = null;
     }
 
     private async Task ToggleVisitAsync()
@@ -121,8 +222,11 @@ public partial class Map
         newSightImageDescription = string.Empty;
         newSightGalleryImage = null;
         galleryRequestVersion++;
-        activeLightboxUrl = null;
-        sightGalleryUrls = [];
+        activeLightboxImageId = null;
+        activeLightboxCoverImageUrl = null;
+        activeLightboxImageAlt = null;
+        sightGalleryImages = [];
+        expandedSightImageDescriptions.Clear();
     }
 
     private async Task ToggleSightGalleryAsync()
@@ -130,10 +234,28 @@ public partial class Map
         isSightGalleryOpen = !isSightGalleryOpen;
 
         var sight = selectedSight;
-        if (!isSightGalleryOpen || sight is null || galleryFetchedForCurrentSight || isLoadingGallery)
-            return;
+        if (isSightGalleryOpen && sight is not null)
+        {
+            loadError = null;
+            await LoadSightGalleryAsync(sight);
+        }
+    }
 
-        loadError = null;
+    private async Task RetrySightGalleryAsync()
+    {
+        if (selectedSight is { } sight)
+        {
+            await LoadSightGalleryAsync(sight);
+        }
+    }
+
+    private async Task LoadSightGalleryAsync(SightResponseDto sight)
+    {
+        if (selectedSight != sight || galleryFetchedForCurrentSight || isLoadingGallery)
+        {
+            return;
+        }
+
         galleryLoadFailed = false;
         var requestVersion = ++galleryRequestVersion;
         isLoadingGallery = true;
@@ -142,15 +264,16 @@ public partial class Map
         {
             var images = await Http.GetFromJsonAsync<List<SightImageResponseDto>>($"api/sights/{sight.Id}/images")
                 ?? throw new JsonException("The sight images response was empty.");
-            if (selectedSight != sight || !isSightGalleryOpen || requestVersion != galleryRequestVersion)
+            if (selectedSight != sight || requestVersion != galleryRequestVersion)
                 return;
 
             foreach (var image in images)
             {
-                AddResolvedUrl(sightGalleryUrls, image.ImagePath);
+                AddSightGalleryImage(image);
             }
             galleryFetchedForCurrentSight = true;
         }
+
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
             if (selectedSight == sight && requestVersion == galleryRequestVersion)
@@ -163,8 +286,69 @@ public partial class Map
             if (selectedSight == sight && requestVersion == galleryRequestVersion)
             {
                 isLoadingGallery = false;
+                StateHasChanged();
             }
         }
+    }
+
+    private void AddSightGalleryImage(SightImageResponseDto image)
+    {
+        var imageUrl = ResolveImageUrl(image.ImagePath);
+        if (string.IsNullOrWhiteSpace(imageUrl) ||
+            sightGalleryImages.Any(existing =>
+                string.Equals(ResolveImageUrl(existing.ImagePath), imageUrl, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        sightGalleryImages.Add(image);
+    }
+
+    private void ToggleSightImageDescription(int imageId)
+    {
+        if (!expandedSightImageDescriptions.Remove(imageId))
+        {
+            expandedSightImageDescriptions.Add(imageId);
+        }
+    }
+
+    private void OpenSightImageFocus(int imageId)
+    {
+        activeLightboxImageId = imageId;
+        activeLightboxCoverImageUrl = null;
+        var image = sightGalleryImages.FirstOrDefault(galleryImage => galleryImage.Id == imageId);
+        activeLightboxImageAlt = string.IsNullOrWhiteSpace(image?.Description)
+            ? selectedSight?.Name ?? "Sight image"
+            : image.Description;
+    }
+
+    private void OpenCoverImageFocus(string imageUrl, string altText)
+    {
+        activeLightboxImageId = null;
+        activeLightboxCoverImageUrl = imageUrl;
+        activeLightboxImageAlt = altText;
+    }
+
+    private void CloseSightImageFocus()
+    {
+        activeLightboxImageId = null;
+        activeLightboxCoverImageUrl = null;
+        activeLightboxImageAlt = null;
+    }
+
+    private void ChangeSightImageFocus(int offset)
+    {
+        var targetIndex = ActiveLightboxImageIndex + offset;
+        if (targetIndex < 0 || targetIndex >= sightGalleryImages.Count)
+        {
+            return;
+        }
+
+        activeLightboxImageId = sightGalleryImages[targetIndex].Id;
+        var image = sightGalleryImages[targetIndex];
+        activeLightboxImageAlt = string.IsNullOrWhiteSpace(image.Description)
+            ? selectedSight?.Name ?? "Sight image"
+            : image.Description;
     }
 
     private void OpenSightImageEditor()
@@ -252,7 +436,7 @@ public partial class Map
 
             if (selectedSight == sight)
             {
-                AddResolvedUrl(sightGalleryUrls, createdImage.ImagePath);
+                AddSightGalleryImage(createdImage);
                 galleryLoadFailed = false;
                 isSightImageEditorOpen = false;
                 galleryUploadError = null;

@@ -21,7 +21,7 @@
 
             @if (!string.IsNullOrEmpty(serverError))
             {
-                <div class="server-error">@serverError</div>
+                <div class="server-error" role="alert">@serverError</div>
             }
 
             <button type="submit" class="btn-submit" disabled="@isLoading">

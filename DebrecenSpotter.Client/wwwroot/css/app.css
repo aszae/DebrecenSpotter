@@ -7,6 +7,7 @@
     --color-primary: #2563eb;
     --color-primary-hover: #1d4ed8;
     --color-primary-subtle: #eff6ff;
+    --color-spotting: #12823b;
 }
 
 .ui-icon {
@@ -103,16 +104,6 @@ a {
     position: absolute;
     right: 0.75rem;
     top: 0.5rem;
-}
-
-.blazor-error-boundary {
-    background: url("../images/icons/error.svg") no-repeat 1rem/1.8rem, #b32121;
-    padding: 1rem 1rem 1rem 3.7rem;
-    color: white;
-}
-
-.blazor-error-boundary::after {
-    content: "An error has occurred."
 }
 
 .loading-progress {
@@ -661,8 +652,8 @@ html.location-permission-pending::after {
 }
 
 .spotting-dot {
-    background: #22c55e;
-    box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+    background: var(--color-spotting);
+    box-shadow: 0 0 6px rgba(18, 130, 59, 0.8);
 }
 
 .btn-logout {
@@ -731,8 +722,8 @@ html.location-permission-pending::after {
 }
 
 .marker-spotting {
-    color: #22c55e;
-    border: 2px solid #22c55e;
+    color: var(--color-spotting);
+    border: 2px solid var(--color-spotting);
 }
 
 /* Image and description card displayed above the map */
@@ -746,18 +737,6 @@ html.location-permission-pending::after {
     align-items: center;
     justify-content: center;
     padding: 1rem;
-}
-
-.spot-detail-card {
-    position: relative;
-    width: 100%;
-    max-width: 420px;
-    background: rgba(255, 255, 255, 0.98);
-    color: #1e293b;
-    border-radius: 12px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
-    overflow: hidden;
-    animation: cardPopIn 0.18s ease-out;
 }
 
 .create-form-card {
@@ -836,18 +815,6 @@ html.location-permission-pending::after {
     font-size: 0.9rem;
 }
 
-@keyframes cardPopIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
 .btn-close-card {
     position: absolute;
     top: 0.75rem;
@@ -869,30 +836,6 @@ html.location-permission-pending::after {
     height: var(--responsive-small-icon-size);
 }
 
-.spot-detail-image {
-    width: 100%;
-    height: 240px;
-    object-fit: cover;
-    display: block;
-}
-
-.spot-detail-body {
-    padding: 1.5rem;
-}
-
-.spot-detail-body h3 {
-    margin: 0.5rem 0;
-    font-size: 1.3rem;
-    color: #1e293b;
-}
-
-.spot-detail-body p {
-    margin: 0;
-    color: #475569;
-    line-height: 1.55;
-    font-size: 0.95rem;
-}
-
 .spot-badge {
     display: inline-block;
     padding: 0.2rem 0.65rem;
@@ -909,8 +852,8 @@ html.location-permission-pending::after {
 }
 
 .badge-spotting {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--color-spotting);
+    color: #ffffff;
 }
 
 .map-toast-error {
