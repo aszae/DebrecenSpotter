@@ -6,5 +6,6 @@ public enum MapMarkerFilter
     SightsOnly,
     SpottingsOnly,
     LikedByMe,
+    MySpottings,
     VisitedByMe
 }

@@ -88,11 +88,11 @@
                             <div class="coordinate-fields">
                                 <div>
                                     <label for="spotting-latitude">Latitude</label>
-                                    <input id="spotting-latitude" type="number" step="any" class="form-control" @bind="newSpottingLatitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
+                                    <input id="spotting-latitude" type="number" min="@MinSpottingLatitude" max="@MaxSpottingLatitude" step="any" class="form-control" @bind="newSpottingLatitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
                                 </div>
                                 <div>
                                     <label for="spotting-longitude">Longitude</label>
-                                    <input id="spotting-longitude" type="number" step="any" class="form-control" @bind="newSpottingLongitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
+                                    <input id="spotting-longitude" type="number" min="@MinSpottingLongitude" max="@MaxSpottingLongitude" step="any" class="form-control" @bind="newSpottingLongitude" @bind:event="oninput" @bind:after="OnSpottingCoordinatesChanged" required />
                                 </div>
                             </div>
                         }
@@ -130,11 +130,11 @@
                         <div class="coordinate-fields">
                             <div>
                                 <label for="sight-latitude">Latitude</label>
-                                <input id="sight-latitude" type="number" step="any" class="form-control" @bind="newSightLatitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
+                                <input id="sight-latitude" type="number" min="@MinSightLatitude" max="@MaxSightLatitude" step="any" class="form-control" @bind="newSightLatitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
                             </div>
                             <div>
                                 <label for="sight-longitude">Longitude</label>
-                                <input id="sight-longitude" type="number" step="any" class="form-control" @bind="newSightLongitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
+                                <input id="sight-longitude" type="number" min="@MinSightLongitude" max="@MaxSightLongitude" step="any" class="form-control" @bind="newSightLongitude" @bind:event="oninput" @bind:after="OnSightCoordinatesChanged" required />
                             </div>
                         </div>
                         <label for="sight-image">Cover image</label>
@@ -202,6 +202,15 @@
                     </div>
                     <h3>@selectedSight.Name</h3>
                     <p>@selectedSight.Description</p>
+                    @if (isAdmin)
+                    {
+                        <button type="button"
+                                class="delete-item-button"
+                                disabled="@isDeletingSelectedPoint"
+                                @onclick="DeleteSelectedPointAsync">
+                            @(isDeletingSelectedPoint ? "Deleting..." : "Delete")
+                        </button>
+                    }
                 </div>
 
                 <div class="sight-gallery-drawer">
@@ -389,10 +398,8 @@
 
     @if (selectedSpotting is not null)
     {
-        var spottingTitle = string.IsNullOrWhiteSpace(selectedSpotting.Description)
-            ? "Spotting"
-            : selectedSpotting.Description;
-        var spottingDescription = spottingTitle;
+        var spottingDescription = selectedSpotting.Description ?? string.Empty;
+        var hasSpottingDescription = !string.IsNullOrWhiteSpace(spottingDescription);
         var isSpottingDescriptionLong = spottingDescription.Length > SpottingDescriptionPreviewLength;
         var spottingDescriptionPreview = isSpottingDescriptionExpanded && isSpottingDescriptionLong
             ? spottingDescription
@@ -413,9 +420,9 @@
                     <button type="button"
                             class="spot-detail-cover-button"
                             aria-label="Enlarge spotting image"
-                            @onclick="() => OpenCoverImageFocus(spottingImage, spottingTitle)">
+                            @onclick="() => OpenCoverImageFocus(spottingImage, spottingDescription)">
                         <img src="@spottingImage"
-                             alt="@spottingTitle"
+                             alt="@spottingDescription"
                              class="spot-detail-image"
                              @onerror="() => spottingImageFailed = true" />
                     </button>
@@ -438,7 +445,10 @@
                     {
                         <p class="spotting-like-error" role="alert">@spottingLikeError</p>
                     }
-                    <h3 class="spotting-description">@spottingDescriptionPreview</h3>
+                    @if (hasSpottingDescription)
+                    {
+                        <h3 class="spotting-description">@spottingDescriptionPreview</h3>
+                    }
                     @if (isSpottingDescriptionLong)
                     {
                         <button type="button"
@@ -451,6 +461,15 @@
                     @if (!string.IsNullOrWhiteSpace(selectedSpotting.UserName))
                     {
                         <small class="spotting-author">Submitted by: @selectedSpotting.UserName</small>
+                    }
+                    @if (currentUserId == selectedSpotting.UserId)
+                    {
+                        <button type="button"
+                                class="delete-item-button"
+                                disabled="@isDeletingSelectedPoint"
+                                @onclick="DeleteSelectedPointAsync">
+                            @(isDeletingSelectedPoint ? "Deleting..." : "Delete")
+                        </button>
                     }
                 </div>
             </div>

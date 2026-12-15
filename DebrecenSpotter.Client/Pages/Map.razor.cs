@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
@@ -16,17 +17,32 @@ public partial class Map
     private List<SpottingResponseDto> spottings = [];
     private SightResponseDto? selectedSight;
     private SpottingResponseDto? selectedSpotting;
+    private int? currentUserId;
+    private bool isAdmin;
+    private bool isDeletingSelectedPoint;
     private bool spottingImageFailed;
     private MapMarkerFilter selectedMapMarkerFilter = MapMarkerFilter.All;
     private bool isMapFilterMenuOpen;
     private string? loadError;
     private bool isLoadingMapData = true;
 
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (int.TryParse(authenticationState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+        {
+            currentUserId = userId;
+        }
+
+        isAdmin = authenticationState.User.IsInRole("Admin");
+    }
+
     private string MapFilterButtonLabel => selectedMapMarkerFilter switch
     {
         MapMarkerFilter.SightsOnly => "Filter map points, currently showing sights only",
         MapMarkerFilter.SpottingsOnly => "Filter map points, currently showing spottings only",
         MapMarkerFilter.LikedByMe => "Filter map points, currently showing points you liked",
+        MapMarkerFilter.MySpottings => "Filter map points, currently showing your spottings",
         MapMarkerFilter.VisitedByMe => "Filter map points, currently showing sights you visited",
         _ => "Filter map points, currently showing all points"
     };
@@ -123,7 +139,7 @@ public partial class Map
     {
         var markers = new List<MapMarkerDto>(sights.Count + spottings.Count);
 
-        if (selectedMapMarkerFilter != MapMarkerFilter.SpottingsOnly)
+        if (selectedMapMarkerFilter is not MapMarkerFilter.SpottingsOnly and not MapMarkerFilter.MySpottings)
         {
             var filteredSights = selectedMapMarkerFilter switch
             {
@@ -142,14 +158,17 @@ public partial class Map
 
         if (selectedMapMarkerFilter is not MapMarkerFilter.SightsOnly and not MapMarkerFilter.VisitedByMe)
         {
-            var filteredSpottings = selectedMapMarkerFilter == MapMarkerFilter.LikedByMe
-                ? spottings.Where(sp => sp.IsLikedByCurrentUser)
-                : spottings;
+            var filteredSpottings = selectedMapMarkerFilter switch
+            {
+                MapMarkerFilter.LikedByMe => spottings.Where(sp => sp.IsLikedByCurrentUser),
+                MapMarkerFilter.MySpottings => spottings.Where(sp => sp.UserId == currentUserId),
+                _ => spottings
+            };
 
             markers.AddRange(filteredSpottings.Select(sp => new MapMarkerDto(
                 sp.Id,
                 "spotting",
-                string.IsNullOrWhiteSpace(sp.Description) ? "Spotting" : sp.Description,
+                string.IsNullOrWhiteSpace(sp.Description) ? string.Empty : sp.Description,
                 sp.Latitude,
                 sp.Longitude)));
         }

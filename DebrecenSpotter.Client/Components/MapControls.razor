@@ -30,6 +30,10 @@
                     class="@(SelectedMapMarkerFilter == MapMarkerFilter.LikedByMe ? "filter-selected" : "")"
                     @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.LikedByMe)">Liked by me</button>
             <button type="button"
+                    aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.MySpottings)"
+                    class="@(SelectedMapMarkerFilter == MapMarkerFilter.MySpottings ? "filter-selected" : "")"
+                    @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.MySpottings)">My spottings</button>
+            <button type="button"
                     aria-pressed="@(SelectedMapMarkerFilter == MapMarkerFilter.VisitedByMe)"
                     class="@(SelectedMapMarkerFilter == MapMarkerFilter.VisitedByMe ? "filter-selected" : "")"
                     @onclick="() => SelectMapMarkerFilter.InvokeAsync(MapMarkerFilter.VisitedByMe)">Visited by me</button>

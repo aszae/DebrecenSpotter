@@ -127,6 +127,58 @@ public partial class Map
         }
     }
 
+    private async Task DeleteSelectedPointAsync()
+    {
+        var sight = selectedSight;
+        var spotting = selectedSpotting;
+        if (isDeletingSelectedPoint) return;
+
+        string endpoint;
+        if (sight is not null)
+        {
+            if (!isAdmin) return;
+            endpoint = $"api/sights/{sight.Id}";
+        }
+        else if (spotting is not null)
+        {
+            if (currentUserId != spotting.UserId) return;
+            endpoint = $"api/spottings/{spotting.Id}";
+        }
+        else return;
+
+        isDeletingSelectedPoint = true;
+        loadError = null;
+        try
+        {
+            using var response = await Http.DeleteAsync(endpoint);
+            if (!response.IsSuccessStatusCode)
+            {
+                loadError = await response.ReadErrorMessageAsync("Could not delete the map point.");
+                return;
+            }
+
+            if (sight is not null)
+            {
+                sights.Remove(sight);
+            }
+            else if (spotting is not null)
+            {
+                spottings.Remove(spotting);
+            }
+
+            CloseDetails();
+            await UpdateMapMarkersAsync("Could not update map points after deletion. Reload the page to see the change.");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            loadError = "Could not connect to the server to delete the map point.";
+        }
+        finally
+        {
+            isDeletingSelectedPoint = false;
+        }
+    }
+
     private async Task<bool> SendLikeRequestAsync(
         string endpoint,
         bool wasLiked,

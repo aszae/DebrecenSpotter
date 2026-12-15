@@ -28,12 +28,12 @@ public partial class Map
     private string newSpottingDescription = string.Empty;
     private double? newSpottingLatitude;
     private double? newSpottingLongitude;
-    private IBrowserFile? newSpottingImage;
+    private SelectedImage? newSpottingImage;
     private string newSightName = string.Empty;
     private string newSightDescription = string.Empty;
     private double? newSightLatitude;
     private double? newSightLongitude;
-    private IBrowserFile? newSightImage;
+    private SelectedImage? newSightImage;
 
     private const long MaxImageSize = 10 * 1024 * 1024;
     private const double MinSpottingLatitude = 47.3;
@@ -185,30 +185,44 @@ public partial class Map
 
     private void OpenLeaderboards() => Navigation.NavigateTo("/leaderboards");
 
-    private void SelectSpottingImage(InputFileChangeEventArgs args)
+    private async Task SelectSpottingImage(InputFileChangeEventArgs args)
     {
+        newSpottingImage = null;
         if (args.File.Size > MaxImageSize)
         {
-            newSpottingImage = null;
             createFormError = "Image size must not exceed 10 MB.";
             return;
         }
 
-        newSpottingImage = args.File;
-        createFormError = null;
+        try
+        {
+            newSpottingImage = await ReadSelectedImageAsync(args.File);
+            createFormError = null;
+        }
+        catch (Exception exception) when (exception is IOException or JSException)
+        {
+            createFormError = "Could not read the selected image. Choose another image and try again.";
+        }
     }
 
-    private void SelectSightImage(InputFileChangeEventArgs args)
+    private async Task SelectSightImage(InputFileChangeEventArgs args)
     {
+        newSightImage = null;
         if (args.File.Size > MaxImageSize)
         {
-            newSightImage = null;
             createFormError = "Cover image size must not exceed 10 MB.";
             return;
         }
 
-        newSightImage = args.File;
-        createFormError = null;
+        try
+        {
+            newSightImage = await ReadSelectedImageAsync(args.File);
+            createFormError = null;
+        }
+        catch (Exception exception) when (exception is IOException or JSException)
+        {
+            createFormError = "Could not read the selected image. Choose another image and try again.";
+        }
     }
 
     private void ToggleSpottingCoordinateFields()
@@ -360,7 +374,7 @@ public partial class Map
             content.Add(new StringContent(latitude.ToString(CultureInfo.InvariantCulture)), "Latitude");
             content.Add(new StringContent(longitude.ToString(CultureInfo.InvariantCulture)), "Longitude");
             content.Add(new StringContent(newSpottingDescription), "Description");
-            content.Add(await CreateImageContentAsync(newSpottingImage), "image", newSpottingImage.Name);
+            content.Add(CreateImageContent(newSpottingImage), "image", newSpottingImage.Name);
 
             using var response = await Http.PostAsync("api/spottings", content);
             if (!response.IsSuccessStatusCode)
@@ -392,10 +406,6 @@ public partial class Map
         catch (JsonException)
         {
             HandleInvalidCreateResponse("spotting", ResetSpottingFormData);
-        }
-        catch (IOException)
-        {
-            createFormError = "Could not read the selected image. Choose a smaller image and try again.";
         }
         finally
         {
@@ -438,7 +448,7 @@ public partial class Map
             content.Add(new StringContent(newSightDescription), "Description");
             content.Add(new StringContent(latitude.ToString(CultureInfo.InvariantCulture)), "Latitude");
             content.Add(new StringContent(longitude.ToString(CultureInfo.InvariantCulture)), "Longitude");
-            content.Add(await CreateImageContentAsync(newSightImage), "image", newSightImage.Name);
+            content.Add(CreateImageContent(newSightImage), "image", newSightImage.Name);
 
             using var response = await Http.PostAsync("api/sights", content);
             if (!response.IsSuccessStatusCode)
@@ -471,10 +481,6 @@ public partial class Map
         catch (JsonException)
         {
             HandleInvalidCreateResponse("sight", ResetSightFormData);
-        }
-        catch (IOException)
-        {
-            createFormError = "Could not read the selected image. Choose a smaller image and try again.";
         }
         finally
         {
@@ -522,6 +528,27 @@ public partial class Map
             loadError = errorMessage;
         }
     }
+
+    private static async Task<SelectedImage> ReadSelectedImageAsync(IBrowserFile image)
+    {
+        await using var imageStream = image.OpenReadStream(MaxImageSize);
+        using var buffer = new MemoryStream();
+        await imageStream.CopyToAsync(buffer);
+
+        return new SelectedImage(buffer.ToArray(), image.Name, image.ContentType);
+    }
+
+    private static ByteArrayContent CreateImageContent(SelectedImage image)
+    {
+        var content = new ByteArrayContent(image.Data);
+        if (!string.IsNullOrWhiteSpace(image.ContentType))
+        {
+            content.Headers.ContentType = new MediaTypeHeaderValue(image.ContentType);
+        }
+        return content;
+    }
+
+    private sealed record SelectedImage(byte[] Data, string Name, string ContentType);
 
     private static async Task<ByteArrayContent> CreateImageContentAsync(IBrowserFile image)
     {

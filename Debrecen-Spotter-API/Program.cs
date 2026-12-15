@@ -1,3 +1,4 @@
+using System.Globalization;
 using DebrecenSpotter.Api.Data;
 using DebrecenSpotter.Api.Data.Models;
 using DebrecenSpotter.Api.Repositories;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using DebrecenSpotter.Api.Middleware;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.OpenApi;
 namespace DebrecenSpotter.Api
 {
@@ -105,6 +107,13 @@ namespace DebrecenSpotter.Api
                 .SetFallbackPolicy(requireAuthPolicy);
 
             var app = builder.Build();
+
+            app.UseRequestLocalization(new RequestLocalizationOptions
+            {
+                DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture),
+                SupportedCultures = new List<CultureInfo> { CultureInfo.InvariantCulture },
+                SupportedUICultures = new List<CultureInfo> { CultureInfo.InvariantCulture }
+            });
 
             app.UseExceptionHandler();
             app.UseHttpsRedirection();
