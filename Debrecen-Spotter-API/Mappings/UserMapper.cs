@@ -9,6 +9,10 @@ namespace DebrecenSpotter.Api.Mappings
     {
         public partial void UpdateEntity(UpdateUserNameDto updateUserNameDto, User user);
 
+        [MapProperty(nameof(User.Spottings), nameof(UserResponseDto.TotalReceivedLikes), Use = nameof(CountReceivedLikes))]
         public partial UserResponseDto ToResponseDto(User user);
+
+        private static int CountReceivedLikes(ICollection<Spotting> spottings) =>
+            spottings.Sum(s => s.SpottingLikes.Count);
     }
 }
